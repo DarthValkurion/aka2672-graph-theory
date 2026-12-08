@@ -8,7 +8,7 @@
 | Zusammenhang und Gradparität | Die Existenz von Eulerzügen und Eulerkreisen entscheiden |
 | Unterteilung von Kanten | Parallele Brücken mit einem einfachen Graphen modellieren |
 | Hamiltonkreis, notwendige und hinreichende Bedingungen | Die Papieraufgaben zu Hamiltonkreisen begründen |
-| Hierholzer und Backtracking | Die optionalen Suchfunktionen verstehen |
+| und Backtracking | Die optionalen Suchfunktionen verstehen |
 
 ## 2. Einführung
 
@@ -20,7 +20,6 @@ An jedem inneren Besuch eines Knotens gehören eine Ankunft und ein Abgang zusam
 
 Ein Dreieck `A - B - C - A` hat einen Eulerkreis. Hängst du die Kante `A - D` an, werden nur die Grade von `A` und `D` ungerade. Nun gibt es den offenen Eulerzug `D - A - B - C - A`.
 
-Der Satz lässt sich konstruktiv verstehen. Bei geraden Graden kannst du entlang noch unbenutzter Kanten erst am Start stecken bleiben. Solange Kanten übrig sind, kannst du an einem geeigneten Knoten des bisherigen geschlossenen Zugs einen weiteren geschlossenen Zug beginnen und ihn einfügen. Dieses Verfahren heißt **Hierholzer**. Bei zwei ungeraden Knoten kannst du für den Existenzbeweis eine zusätzliche Kante zwischen ihnen denken und nachher aus dem Kreis herausnehmen. In der Suche für einen offenen Eulerzug startest du an einem der beiden ungeraden Knoten.
 
 ### Brücken als unterteilte Kanten
 

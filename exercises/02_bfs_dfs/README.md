@@ -9,6 +9,7 @@ Die Programmieraufträge stehen direkt in [`task.py`](task.py).
 3. Implementiere `dfs` mit einem Stapel. Gib die Knoten in Besuchsreihenfolge zurück.
 4. Bestimme mit `connected_components` die Komponenten eines ungerichteten Graphen und prüfe mit `is_connected`, ob er zusammenhängend ist.
 5. Tausche in einer Kopie von `dfs` den Stapel gegen eine Warteschlange. Vergleiche die Besuchsreihenfolgen.
+6. Prüfe mit `has_cycle` per iterativer Tiefensuche, ob ein gerichteter oder ungerichteter Graph einen Kreis enthält. Durchsuche den gesamten Graphen, auch wenn er aus mehreren Komponenten besteht.
 
 ## Optional
 

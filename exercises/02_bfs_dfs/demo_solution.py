@@ -17,6 +17,7 @@ at most once and every adjacency list is read at most once.
 
 import sys
 from collections import deque
+from collections.abc import Iterator
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # find ``lib``
@@ -135,6 +136,40 @@ def is_connected(graph: Graph) -> bool:
     return len(connected_components(graph)) <= 1
 
 
+def has_cycle(graph: Graph) -> bool:
+    """Return whether the graph contains a cycle, using iterative DFS."""
+    active: set[Vertex] = set()
+    finished: set[Vertex] = set()
+    stack: list[tuple[Vertex, Iterator[Vertex]]] = []
+
+    for start in graph.vertices():
+        if start in finished:
+            continue
+        active.add(start)
+        stack.append((start, iter(graph.neighbors(start))))
+
+        while stack:
+            vertex, neighbors = stack[-1]
+            for neighbor in neighbors:
+                # In an undirected graph, the previous stack entry is the
+                # parent. Its edge is the same edge we used to reach vertex.
+                if not graph.directed and len(stack) > 1 and neighbor == stack[-2][0]:
+                    continue
+                if neighbor in active:
+                    return True
+                if neighbor not in finished:
+                    active.add(neighbor)
+                    stack.append((neighbor, iter(graph.neighbors(neighbor))))
+                    break
+            else:
+                # All neighbors have been examined. Resume at the parent.
+                stack.pop()
+                active.remove(vertex)
+                finished.add(vertex)
+
+    return False
+
+
 def dfs_recursive(graph: Graph, start: Vertex) -> list[Vertex]:
     """OPTIONAL: Depth-first search written as a recursive function.
 
@@ -177,6 +212,7 @@ if __name__ == "__main__":
     print("DFS order:", dfs(example, "A"))
     print("Components:", connected_components(example))
     print("Connected:", is_connected(example))
+    print("Has a cycle:", has_cycle(example))
     print("BFS layers:", bfs_layers(example, "A"))
 
     # Pictures in the browser (no extra packages needed).

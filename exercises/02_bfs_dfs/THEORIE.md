@@ -9,6 +9,7 @@
 | Vorgänger und Suchbaum | Einen gefundenen Weg rekonstruieren |
 | Stapel und Tiefensuche (DFS) | Einen Zweig zuerst verfolgen |
 | Zusammenhangskomponenten | Einen ungerichteten Graphen in erreichbare Gruppen zerlegen |
+| Aktiver DFS-Pfad und Rückkanten | Kreise in gerichteten und ungerichteten Graphen erkennen |
 
 ## 2. Einführung
 
@@ -25,6 +26,14 @@ Speichere bei der Entdeckung auch den Vorgänger, also den Knoten, über den du 
 ### Tiefensuche und Stapel
 
 Ein Stapel entnimmt das zuletzt abgelegte Element zuerst. Neu gefundene Nachbarn kommen dadurch vor älteren Alternativen dran. Die Suche folgt einem Zweig, bis sie auf bereits besuchte Knoten oder eine Sackgasse trifft. Die Besuchsreihenfolge hängt von der Nachbarreihenfolge ab. Bei rekursiver DFS übernimmt der Aufrufstapel diese Rolle. Ein langer Pfad kann dabei Pythons Rekursionstiefe überschreiten.
+
+### Kreise mit Tiefensuche erkennen
+
+Für die Kreissuche speicherst du im Stapel den aktuellen DFS-Pfad. Zu jedem Knoten merkst du dir, bei welchem Nachbarn du nach der Rückkehr weitersuchen musst. Sobald seine Nachbarn vollständig untersucht sind, nimmst du ihn vom Stapel und markierst ihn als abgeschlossen.
+
+Eine gerichtete Kante zu einem Knoten auf dem aktuellen Pfad schließt einen Kreis. So schließt in `A → B → C → A` die letzte Kante den Kreis. Eine Kante zu einem bereits abgeschlossenen Knoten reicht dafür nicht aus. Im gerichteten Graphen `A → B`, `A → C`, `C → B` kann die Suche zuerst `B` abschließen und es später von `C` aus erneut sehen. Der Graph ist kreisfrei.
+
+Im ungerichteten Graphen siehst du an jedem neu erreichten Knoten dieselbe Kante zum Vorgänger noch einmal. Überspringe diese Kante. Jede weitere Kante zurück zum aktuellen Pfad schließt einen Kreis. Starte die Suche an jedem noch unentdeckten Knoten, damit du auch Kreise außerhalb der ersten durchsuchten Komponente findest.
 
 ### Komponenten und Aufwand
 

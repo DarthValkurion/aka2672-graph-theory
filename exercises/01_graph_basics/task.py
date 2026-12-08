@@ -85,7 +85,7 @@ def odd_degree_vertices(graph: Graph) -> list[Vertex]:
 
 
 def check_handshake_lemma(graph: Graph) -> bool:
-    """Return ``True`` if the sum of all degrees equals ``2 * |E|``.
+    """Return ``True`` if the sum of all degrees equals ``2 * |E|``.    
 
     Raises:
         ValueError: If the graph is directed.

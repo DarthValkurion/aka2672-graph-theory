@@ -254,6 +254,37 @@ def test_is_connected(example: Graph) -> None:
 
 
 # ----------------------------------------------------------------------
+# Cycle detection
+# ----------------------------------------------------------------------
+@pytest.mark.parametrize("directed", [False, True])
+def test_has_cycle_empty_graph(directed: bool) -> None:
+    assert impl.has_cycle(Graph(directed=directed)) is False
+
+
+def test_has_cycle_long_undirected_path() -> None:
+    assert impl.has_cycle(path_graph(2000)) is False
+
+
+@pytest.mark.parametrize("directed", [False, True])
+def test_has_cycle_in_later_component(directed: bool) -> None:
+    graph = Graph.from_edges(
+        [("A", "B"), ("X", "Y"), ("Y", "Z"), ("Z", "X")],
+        directed=directed,
+    )
+    assert impl.has_cycle(graph) is True
+
+
+def test_has_cycle_ignores_directed_edges_to_finished_vertices() -> None:
+    graph = Graph.from_edges([("A", "B"), ("A", "C"), ("C", "B")], directed=True)
+    assert impl.has_cycle(graph) is False
+
+
+def test_has_cycle_detects_opposite_directed_edges() -> None:
+    graph = Graph.from_edges([("A", "B"), ("B", "A")], directed=True)
+    assert impl.has_cycle(graph) is True
+
+
+# ----------------------------------------------------------------------
 # Optional tasks
 # ----------------------------------------------------------------------
 @skip_if_not_implemented

@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # find ``lib``
 from lib.generators import small_weighted_graph
 from lib.graph import Edge, Graph, Vertex
 
-
+# ToDo: Give union-find as a pre implemented helper class
 class UnionFind:
     """A partition of elements into disjoint sets ("disjoint-set forest").
 
@@ -115,22 +115,6 @@ def spanning_tree_weight(edges: Iterable[Edge]) -> float:
     """Return the total weight of the given edges (0 for no edges)."""
     # TODO: Add up edge.weight for all edges.
     raise NotImplementedError("TODO: spanning_tree_weight")
-
-
-def prim(graph: Graph, start: Vertex) -> list[Edge]:
-    """OPTIONAL: Return a minimum spanning tree of the component of ``start``.
-
-    Prim's algorithm grows a single tree from ``start``: it always adds the
-    lightest edge that joins a tree vertex ``u`` to a vertex ``v`` outside
-    the tree, and returns these edges as ``Edge(u, v, weight)``.
-
-    Raises:
-        KeyError: If ``start`` is not a vertex of the graph.
-        ValueError: If the graph is directed.
-    """
-    # TODO (optional): use heapq with (weight, unique_counter, u, v) so
-    #                  equal weights do not require comparing vertex labels.
-    raise NotImplementedError("TODO (optional): prim")
 
 
 def count_components(graph: Graph) -> int:

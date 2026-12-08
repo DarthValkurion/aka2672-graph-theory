@@ -101,6 +101,21 @@ def is_connected(graph: Graph) -> bool:
     raise NotImplementedError("TODO: is_connected")
 
 
+def has_cycle(graph: Graph) -> bool:
+    """Return whether a directed or undirected graph contains a cycle.
+
+    Search from every undiscovered vertex with iterative DFS in
+    O(|V| + |E|) time. An empty graph has no cycle. In a directed graph,
+    follow outgoing edges, so two opposite edges form a cycle.
+    """
+    # TODO: Keep a stack that represents the current DFS path and remember
+    #       where to resume each vertex's neighbour scan after backtracking.
+    # TODO: Distinguish vertices on the current path from finished vertices.
+    #       An edge back to a vertex on the path closes a cycle. In an
+    #       undirected graph, skip the edge back to the immediate parent.
+    raise NotImplementedError("TODO: has_cycle")
+
+
 def dfs_recursive(graph: Graph, start: Vertex) -> list[Vertex]:
     """OPTIONAL: Depth-first search written as a recursive function.
 
@@ -123,3 +138,4 @@ if __name__ == "__main__":
     print("Shortest path A -> E:", format_path(shortest_path(example, "A", "E")))
     print("DFS:", dfs(example, "A"))
     print("Components:", connected_components(example))
+    print("Has a cycle:", has_cycle(example))

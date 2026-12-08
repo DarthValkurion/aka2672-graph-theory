@@ -90,45 +90,6 @@ def has_euler_trail(graph: Graph) -> bool:
     raise NotImplementedError("TODO: has_euler_trail")
 
 
-def find_euler_circuit(graph: Graph) -> list[Vertex] | None:
-    """OPTIONAL: Return an Euler circuit as a closed walk ``[v0, ..., v0]``.
-
-    The list has ``|E| + 1`` entries and uses every edge exactly once.
-    Returns ``None`` if there is no Euler circuit and ``[]`` for a graph
-    without edges. The input graph must not be modified.
-
-    Raises:
-        ValueError: If the graph is directed.
-    """
-    # TODO (optional): Hierholzer's algorithm with a stack.
-    #   Step 1 - handle directed graphs, graphs without edges and graphs
-    #            without an Euler circuit.
-    #   Step 2 - remaining = graph.copy(); choose a start vertex with an edge.
-    #   Step 3 - stack = [start], walk = []. While the stack is not empty:
-    #            look at the top vertex v. If v still has an edge v - w in
-    #            remaining, delete that edge and push w. Otherwise pop v and
-    #            append it to walk.
-    #   Step 4 - return walk (reversed).
-    raise NotImplementedError("TODO (optional): find_euler_circuit")
-
-
-def find_euler_trail(graph: Graph) -> list[Vertex] | None:
-    """OPTIONAL: Return an Euler trail (open or closed) as a list of vertices.
-
-    The list has ``|E| + 1`` entries and uses every edge exactly once. If
-    the graph has two vertices of odd degree, the trail starts at one of
-    them and ends at the other. Returns ``None`` if there is no Euler trail
-    and ``[]`` for a graph without edges. The input graph must not be
-    modified.
-
-    Raises:
-        ValueError: If the graph is directed.
-    """
-    # TODO (optional): Same algorithm as find_euler_circuit - only the start
-    #                  vertex is different. Check has_euler_trail() first.
-    raise NotImplementedError("TODO (optional): find_euler_trail")
-
-
 def find_hamiltonian_cycle(graph: Graph) -> list[Vertex] | None:
     """OPTIONAL: Return a Hamiltonian cycle ``[v0, v1, ..., v_{n-1}, v0]``.
 

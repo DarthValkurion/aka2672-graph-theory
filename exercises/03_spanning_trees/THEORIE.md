@@ -31,8 +31,5 @@ Zu Beginn bildet jeder Knoten eine eigene Menge. Ein interner Elternzeiger führ
 
 Bei der Pfadkompression zeigen die bei `find` durchlaufenen Knoten anschließend direkt auf die Wurzel. Bei der Vereinigung nach Größe wird die kleinere Menge unter die größere gehängt. Beide Maßnahmen halten die Wege im internen Wald kurz. Mit diesen Verbesserungen dominiert bei Kruskal neben dem Anlegen der Knoten das Sortieren der Kanten.
 
-### Prim als zweite Strategie
-
-Prim beginnt an einem Startknoten und vergrößert einen einzelnen Baum. In jedem Schritt nimmt der Algorithmus die leichteste Kante, die vom aktuellen Baum zu einem noch unbesuchten Knoten führt. Ein Heap hält die Kandidaten bereit. Ist kein Kandidat mehr verfügbar, ist der Spannbaum für die Komponente des Starts vollständig.
 
 [Arbeitsauftrag](README.md)
