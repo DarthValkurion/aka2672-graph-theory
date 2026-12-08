@@ -15,7 +15,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # find ``lib``
 
-from lib.generators import complete_bipartite_graph, complete_graph
+from lib.generators import complete_bipartite_graph
 from lib.graph import Graph, Vertex
 from lib.trace import Trace
 from lib.utils import load_module_from_path
@@ -45,17 +45,6 @@ EULER_CHECK_PSEUDOCODE = [
     "if |odd| == 0: Euler circuit",
     "if |odd| == 2: Euler trail from odd[0] to odd[1]",
     "otherwise: no Euler trail",
-]
-
-HIERHOLZER_PSEUDOCODE = [
-    "S = [start];  T = []",
-    "while S is not empty:",
-    "    v = top of S",
-    "    if v has an unused edge v - w:",
-    "        mark v - w as used;  push w onto S",
-    "    else:",
-    "        pop v from S;  put v in front of T",
-    "return T",
 ]
 
 HAMILTON_PSEUDOCODE = [
@@ -166,95 +155,6 @@ def trace_euler_check(graph: Graph, title: str = "Euler check", **options: objec
     return trace
 
 
-def trace_hierholzer(graph: Graph, start: Vertex | None = None, **options: object) -> Trace:
-    """Run Hierholzer's algorithm and record every step.
-
-    ``start=None`` chooses the start like ``find_euler_trail``: an odd vertex
-    if there is one, otherwise the first vertex with an edge.
-
-    Flags: ``current`` = top of the stack, ``start`` = start vertex,
-    ``path`` = used edges of the walk that is still on the stack,
-    ``final`` = edges whose place in the trail is fixed (the edge label is
-    their position). The label below a vertex counts its unused edges.
-
-    Raises:
-        ValueError: If the graph has no Euler trail starting at ``start``.
-    """
-    if not solution.has_euler_trail(graph) or graph.num_edges() == 0:
-        raise ValueError("The graph has no Euler trail")
-    odd = [v for v in graph.vertices() if graph.degree(v) % 2 == 1]
-    if start is None:
-        start = odd[0] if odd else next(v for v in graph.vertices() if graph.degree(v) > 0)
-    if odd and start not in odd:
-        raise ValueError(f"An Euler trail must start at an odd vertex {odd}, not at {start!r}")
-
-    kind = "trail" if odd else "circuit"
-    trace = Trace(
-        graph,
-        f"Hierholzer from {start}",
-        description="Walk along unused edges until you get stuck. A vertex without unused edges is "
-        "final: it moves from the stack to the front of the result T. If a vertex below on the stack "
-        "still has unused edges, a detour starts there and is spliced into the result.",
-        pseudocode=HIERHOLZER_PSEUDOCODE,
-        **options,  # type: ignore[arg-type]
-    )
-    trace.style("path", description="used edge, walk still on the stack")
-    trace.style("final", color="#15803d", width=4.5, priority=56, description="final edge (label = position)")
-
-    total = graph.num_edges()
-    remaining = graph.copy()  # we delete used edges - never in the input!
-    stack = [start]
-    walk: list[Vertex] = []
-    for v in graph.vertices():
-        trace.label(v, f"{remaining.degree(v)} left")
-    trace.flag(start, "start")
-    trace.current(start)
-    trace.variable("S", stack)
-    trace.variable("T", [])
-    reason = "it has odd degree" if odd else "all degrees are even, any vertex works"
-    trace.step(f"Start at {start} ({reason}).", line=1)
-
-    while stack:
-        v = stack[-1]
-        trace.current(v)
-        neighbours = remaining.neighbors(v)
-        if neighbours:
-            # Walk on along an unused edge and delete it.
-            w = neighbours[0]
-            remaining.remove_edge(v, w)
-            stack.append(w)
-            trace.flag_edge(v, w, "path")
-            trace.current_edge(v, w)
-            trace.label(v, f"{remaining.degree(v)} left")
-            trace.label(w, f"{remaining.degree(w)} left")
-            trace.current(w)
-            trace.variable("S", stack)
-            trace.step(f"{v} has an unused edge: walk {v} - {w} and push {w}.", line=5)
-        else:
-            # Stuck at v: v is the next vertex of the result (from the end).
-            walk.append(stack.pop())
-            trace.variable("S", stack)
-            trace.variable("T", walk[::-1])
-            if stack:
-                # The edge stack[-1] - v gets its final place in the trail.
-                position = total - len(walk) + 1
-                trace.unflag_edge(stack[-1], v, "path")
-                trace.flag_edge(stack[-1], v, "final")
-                trace.edge_label(stack[-1], v, position)
-                trace.current_edge(stack[-1], v)
-                trace.step(f"{v} has no unused edge: move it to T. Edge {stack[-1]} - {v} becomes edge "
-                           f"number {position}.", line=7)
-            else:
-                trace.current_edge(None)
-                trace.step(f"{v} has no unused edge: move it to T. The stack is empty.", line=7)
-
-    trace.current(None)
-    trace.current_edge(None)
-    walk.reverse()
-    trace.step(f"Euler {kind} with {total} edges: {' - '.join(map(str, walk))}.", line=8)
-    return trace
-
-
 def trace_hamilton_backtracking(graph: Graph, title: str = "Hamilton backtracking", **options: object) -> Trace:
     """Search a Hamiltonian cycle by naive backtracking and record every step.
 
@@ -362,8 +262,6 @@ def main() -> None:
     show(
         trace_euler_check(koenigsberg_graph(), "Euler check: Königsberg", layout=CITY_MAP),
         trace_euler_check(nikolaus, "Euler check: Nikolaus house", layout=HOUSE),
-        trace_hierholzer(nikolaus, layout=HOUSE),
-        trace_hierholzer(complete_graph(5), layout="circular"),
         trace_hamilton_backtracking(nikolaus, "Hamilton: Nikolaus house", layout=HOUSE),
         trace_hamilton_backtracking(k23, "Hamilton: K_{2,3}", left=["L0", "L1"]),
         title="Unit 5: Euler and Hamilton",

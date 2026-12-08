@@ -24,7 +24,6 @@ from lib.testing import (
     assert_valid_spanning_tree,
     count_components,
     load_implementation,
-    skip_if_not_implemented,
 )
 
 impl = load_implementation(__file__)
@@ -335,67 +334,3 @@ def test_spanning_tree_weight() -> None:
     assert impl.spanning_tree_weight([Edge("a", "b", 0.1), Edge("b", "c", 0.2)]) == pytest.approx(0.3)
     assert impl.spanning_tree_weight([Edge("a", "b", -2), Edge("b", "c")]) == -1
     assert impl.spanning_tree_weight(small_weighted_graph().edges()) == 32
-
-
-# ----------------------------------------------------------------------
-# Optional: Prim
-# ----------------------------------------------------------------------
-@skip_if_not_implemented
-@pytest.mark.parametrize("start", ["Katthult", "Markt", "Backhorva"])
-def test_prim_lonneberga(start: str) -> None:
-    graph = small_weighted_graph()
-    tree = impl.prim(graph, start)
-    assert_valid_spanning_tree(graph, tree)
-    assert_edges_from_graph(graph, tree)
-    assert edge_set(tree) == LONNEBERGA_MST
-
-
-@skip_if_not_implemented
-def test_prim_only_component_of_start(two_triangles: Graph) -> None:
-    tree = impl.prim(two_triangles, "Z")
-    assert edge_set(tree) == {frozenset("YZ"), frozenset("XY")}
-    assert impl.prim(two_triangles, "Q") == []
-
-
-@skip_if_not_implemented
-@pytest.mark.parametrize("seed", range(5))
-def test_prim_random_connected(seed: int) -> None:
-    graph = random_connected_graph(50, 100, seed=seed, min_weight=-5, max_weight=15)
-    tree = impl.prim(graph, 0)
-    assert_valid_spanning_tree(graph, tree)
-    assert_minimum_forest(graph, tree)
-
-
-@skip_if_not_implemented
-def test_prim_invalid_input() -> None:
-    with pytest.raises(KeyError):
-        impl.prim(small_weighted_graph(), "Stockholm")
-    with pytest.raises(ValueError):
-        impl.prim(Graph.from_edges([("a", "b", 1)], directed=True), "a")
-
-
-# ----------------------------------------------------------------------
-# Optional: counting components with Union-Find
-# ----------------------------------------------------------------------
-@skip_if_not_implemented
-def test_count_components_examples(two_triangles: Graph) -> None:
-    assert impl.count_components(Graph()) == 0
-    assert impl.count_components(path_graph(1)) == 1
-    assert impl.count_components(small_weighted_graph()) == 1
-    assert impl.count_components(two_triangles) == 3
-    edgeless = Graph()
-    edgeless.add_vertices(range(5))
-    assert impl.count_components(edgeless) == 5
-
-
-@skip_if_not_implemented
-@pytest.mark.parametrize("seed", range(5))
-def test_count_components_random(seed: int) -> None:
-    graph = random_weighted_graph(50, 0.03, seed=seed)
-    assert impl.count_components(graph) == count_components(graph)
-
-
-@skip_if_not_implemented
-def test_count_components_rejects_directed() -> None:
-    with pytest.raises(ValueError):
-        impl.count_components(Graph.from_edges([("a", "b")], directed=True))

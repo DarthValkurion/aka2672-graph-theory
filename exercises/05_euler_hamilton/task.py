@@ -3,8 +3,8 @@
 Follow the TODOs in each function. Replace each
 ``raise NotImplementedError(...)`` with your implementation.
 
-The example at the end of this file also calls optional functions.
-Use pytest to check the required functions while those TODOs are unfinished.
+The example at the end of this file also calls the optional Hamiltonian cycle function.
+Use pytest to check the required functions while that TODO is unfinished.
 Check for Euler circuits and trails in O(|V| + |E|) time.
 
 Run the tests from the project root.
@@ -19,7 +19,6 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # find ``lib``
 
 from lib.generators import complete_graph, petersen_graph, small_weighted_graph
 from lib.graph import Graph, Vertex
-from lib.utils import format_path
 
 # The seven bridges of Königsberg: (bridge, bank, bank). There are two
 # bridges between the island and the north bank and two between the island
@@ -128,6 +127,5 @@ if __name__ == "__main__":
     for n in range(2, 7):
         print(f"K_{n}: Euler circuit {has_euler_circuit(complete_graph(n))}")
 
-    # Optional tasks:
-    print("Euler trail of the Nikolaus house:", format_path(find_euler_trail(nikolaus), directed=False))
+    # Optional Hamiltonian cycle search:
     print("Hamiltonian cycle of the Petersen graph:", find_hamiltonian_cycle(petersen_graph()))

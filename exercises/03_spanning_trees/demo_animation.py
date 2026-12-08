@@ -10,8 +10,6 @@ Run it with ``python exercises/03_spanning_trees/demo_animation.py``.
 How to animate your own algorithm: see docs/visualisierung.md.
 """
 
-import heapq
-import itertools
 import sys
 from pathlib import Path
 
@@ -20,11 +18,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))  # find ``lib``
 from lib.generators import random_connected_graph, small_weighted_graph
 from lib.graph import Graph, Vertex
 from lib.trace import Trace
-from lib.utils import load_module_from_path
+from lib.union_find import UnionFind
 from lib.viewer import show
-
-# The Union-Find data structure is a building block of demo_solution.py.
-UnionFind = load_module_from_path(Path(__file__).with_name("demo_solution.py")).UnionFind
 
 KRUSKAL_PSEUDOCODE = [
     "F = [];  every vertex is a set of its own",
@@ -36,18 +31,8 @@ KRUSKAL_PSEUDOCODE = [
     "return F",
 ]
 
-PRIM_PSEUDOCODE = [
-    "T = {s};  push every edge (s, w) into H",
-    "while H is not empty:",
-    "    (weight, u, v) = H.pop()       # lightest edge",
-    "    if v in T: continue            # outdated entry",
-    "    T.add(v);  take the edge (u, v)",
-    "    for each neighbour w of v not in T:",
-    "        H.push((weight(v, w), v, w))",
-]
 
-
-def _sets(components: "UnionFind", vertices: list[Vertex]) -> list[set[Vertex]]:
+def _sets(components: UnionFind, vertices: list[Vertex]) -> list[set[Vertex]]:
     """Return the sets of the Union-Find partition, the largest set first."""
     groups: dict[Vertex, set[Vertex]] = {}
     for v in vertices:
@@ -55,7 +40,7 @@ def _sets(components: "UnionFind", vertices: list[Vertex]) -> list[set[Vertex]]:
     return sorted(groups.values(), key=len, reverse=True)
 
 
-def _show_partition(trace: Trace, components: "UnionFind", vertices: list[Vertex]) -> None:
+def _show_partition(trace: Trace, components: UnionFind, vertices: list[Vertex]) -> None:
     """Colour every vertex of a set with >= 2 elements by its representative."""
     sets = _sets(components, vertices)
     for group in sets:
@@ -117,72 +102,6 @@ def trace_kruskal(graph: Graph, **options: object) -> Trace:
     return trace
 
 
-def _heap_view(heap: list[tuple[float, int, Vertex, Vertex]]) -> list[tuple[float, str]]:
-    """Return the heap as a sorted list of (weight, edge)."""
-    return [(weight, f"{u}-{v}") for weight, _, u, v in sorted(heap)]
-
-
-def trace_prim(graph: Graph, start: Vertex, **options: object) -> Trace:
-    """OPTIONAL: Run Prim's algorithm from ``start`` and record every step.
-
-    Flags: ``start``, ``visited`` = in the tree T, ``queued`` = outside T but
-    with a candidate edge in the heap, ``current`` = vertex that just joined
-    T / edge just taken from the heap, ``tree`` = edge of the tree,
-    ``rejected`` = outdated heap entry (its edge would close a cycle).
-    """
-    trace = Trace(
-        graph,
-        f"Prim from {start}",
-        description="Prim grows ONE tree: it always takes the lightest edge that leaves "
-        "the tree. The heap H holds the candidate edges (weight, u-v).",
-        pseudocode=PRIM_PSEUDOCODE,
-        **options,  # type: ignore[arg-type]
-    )
-    in_tree: set[Vertex] = {start}
-    total: float = 0
-    tie = itertools.count()
-    heap: list[tuple[float, int, Vertex, Vertex]] = []
-    for v in graph.neighbors(start):
-        heapq.heappush(heap, (graph.weight(start, v), next(tie), start, v))
-        trace.flag(v, "queued")
-    trace.flag(start, "start", "visited")
-    trace.current(start)
-    trace.variable("H", _heap_view(heap))
-    trace.variable("total weight", total)
-    trace.step(f"Start: T = {{{start}}}. All edges at {start} go into the heap.", line=1)
-
-    while heap:
-        weight, _, u, v = heapq.heappop(heap)
-        trace.current(None)
-        trace.current_edge(u, v)
-        trace.variable("H", _heap_view(heap))
-        if v in in_tree:
-            trace.flag_edge(u, v, "rejected")
-            trace.step(f"Edge {u} - {v} ({weight}) is outdated: {v} is in T already (it closes a cycle).", line=4)
-            trace.current_edge(None)
-            continue
-        in_tree.add(v)
-        total += weight
-        trace.flag_edge(u, v, "tree")
-        trace.unflag(v, "queued")
-        trace.flag(v, "visited")
-        trace.current(v)
-        trace.variable("total weight", total)
-        trace.step(f"Lightest edge leaving T: {u} - {v} ({weight}). {v} joins the tree.", line=5)
-        trace.current_edge(None)
-        new = [w for w in graph.neighbors(v) if w not in in_tree]
-        for w in new:
-            heapq.heappush(heap, (graph.weight(v, w), next(tie), v, w))
-            trace.flag(w, "queued")
-        if new:
-            trace.variable("H", _heap_view(heap))
-            trace.step(f"Push the edges from {v} to {', '.join(map(str, new))} into the heap.", line=7)
-
-    trace.current(None)
-    trace.step(f"The heap is empty: minimum spanning tree with {len(in_tree) - 1} edges, total weight {total}.")
-    return trace
-
-
 def main() -> None:
     """Show all animations of this unit on one page."""
     lonneberga = small_weighted_graph()
@@ -190,7 +109,6 @@ def main() -> None:
     show(
         trace_kruskal(lonneberga),
         trace_kruskal(example),
-        trace_prim(lonneberga, "Markt"),
         title="Unit 3: Spanning trees",
     )
 

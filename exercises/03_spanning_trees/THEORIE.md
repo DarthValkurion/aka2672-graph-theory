@@ -7,7 +7,7 @@
 | Baum, Spannbaum und Spannwald | Die zulässigen Ergebnisse von Kruskal erkennen |
 | Gesamtgewicht und Schnitteigenschaft | Begründen, warum günstige Kanten gewählt werden dürfen |
 | Disjunkte Mengen und Union-Find | Erkennen, ob eine Kante einen Kreis schließt |
-| Pfadkompression, Vereinigung nach Größe und Prim | Die optionalen Verbesserungen und Vergleichsaufgaben bearbeiten |
+| Pfadkompression und Vereinigung nach Größe | Die Effizienz der bereitgestellten Union-Find-Implementierung verstehen |
 
 ## 2. Einführung
 
@@ -29,7 +29,7 @@ In einem Dreieck mit Kantengewichten 1, 2 und 4 verbinden die Kanten mit Gewicht
 
 Zu Beginn bildet jeder Knoten eine eigene Menge. Ein interner Elternzeiger führt von jedem Element zur Wurzel seiner Menge. Die Wurzel zeigt auf sich selbst. `find` bestimmt diese Wurzel, `union` hängt bei verschiedenen Wurzeln eine unter die andere. Zwei Elemente sind genau dann verbunden, wenn sie dieselbe Wurzel haben. Jede erfolgreiche Vereinigung reduziert die Zahl der Mengen um 1.
 
-Bei der Pfadkompression zeigen die bei `find` durchlaufenen Knoten anschließend direkt auf die Wurzel. Bei der Vereinigung nach Größe wird die kleinere Menge unter die größere gehängt. Beide Maßnahmen halten die Wege im internen Wald kurz. Mit diesen Verbesserungen dominiert bei Kruskal neben dem Anlegen der Knoten das Sortieren der Kanten.
+Die bereitgestellte Klasse `UnionFind` nutzt beide folgenden Techniken. Bei der Pfadkompression zeigen die bei `find` durchlaufenen Knoten anschließend direkt auf die Wurzel. Bei der Vereinigung nach Größe wird die kleinere Menge unter die größere gehängt. Beide Maßnahmen halten die Wege im internen Wald kurz. Mit diesen Verbesserungen dominiert bei Kruskal neben dem Anlegen der Knoten das Sortieren der Kanten.
 
 
 [Arbeitsauftrag](README.md)

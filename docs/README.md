@@ -18,6 +18,7 @@ Die Algorithmen selbst (Breitensuche, Dijkstra, Kruskal, …) sind bewusst **nic
 | Modul | Aufgabe | Wichtigste Namen |
 |---|---|---|
 | `lib.graph` | Graph als Adjazenzliste | `Graph`, `Edge`, `Vertex` |
+| `lib.union_find` | Komponenten verwalten und vereinigen | `UnionFind` |
 | `lib.generators` | Beispielgraphen | `path_graph`, `cycle_graph`, `complete_graph`, `petersen_graph`, `random_graph`, `small_weighted_graph`, … |
 | `lib.trace` | Zustand eines Algorithmus aufzeichnen | `Trace`, `Frame`, `Style`, `DEFAULT_STYLES`, `format_value` |
 | `lib.viewer` | Player im Webbrowser | `show`, `draw`, `snapshot`, `save_html` |

@@ -19,9 +19,9 @@ Die Programmieraufträge stehen direkt in [`task.py`](task.py).
 
 ## Optional
 
-- Implementiere `find_euler_circuit`, `find_euler_trail` und `find_hamiltonian_cycle`.
+- Implementiere `find_hamiltonian_cycle`.
 - Verbinde in einem zusammenhängenden Graphen einen neuen Knoten mit allen Knoten ungeraden Grades. Begründe, warum das Ergebnis einen Eulerkreis hat.
 - Formuliere ein Euler-Kriterium für gerichtete Graphen.
-- Vergleiche die Laufzeit der Hamiltonkreissuche auf Gittern $3 \times k$ für ungerades $k$ mit der Laufzeit der Eulerzugsuche auf großen Graphen.
+- Vergleiche die Laufzeit der Hamiltonkreissuche auf Gittern $3 \times k$ für ungerades $k$ mit der Laufzeit von `has_euler_trail` auf großen Graphen.
 - Bestimme für das Haus vom Nikolaus und für Königsberg, wie viele Kanten bei einer geschlossenen Rundreise über alle Kanten mindestens doppelt benutzt werden müssen. Verwende Kantenlänge 1.
 - Baue den Dodekaeder-Graphen nach und finde einen Hamiltonkreis.

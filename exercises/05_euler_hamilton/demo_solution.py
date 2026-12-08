@@ -4,8 +4,7 @@ Two problems that look very similar, but behave completely differently:
 
 * **Euler:** use every *edge* exactly once. Euler (1736) showed that this
   only depends on two easy properties: all edges lie in one connected piece,
-  and (almost) all degrees are even. Both can be checked in O(|V| + |E|),
-  and Hierholzer's algorithm even constructs the circuit in linear time.
+  and (almost) all degrees are even. Both can be checked in O(|V| + |E|).
 * **Hamilton:** visit every *vertex* exactly once. No such simple criterion
   is known - the problem is NP-complete. The only general method in this
   file is to try all possibilities (backtracking), which takes exponential
@@ -112,79 +111,6 @@ def has_euler_trail(graph: Graph) -> bool:
     return edges_connected(graph) and len(_odd_degree_vertices(graph)) in (0, 2)
 
 
-def _hierholzer(graph: Graph, start: Vertex) -> list[Vertex]:
-    """Return an Euler trail starting at ``start`` (Hierholzer's algorithm).
-
-    Precondition: ``graph`` has an Euler trail that may start at ``start``
-    (all degrees even, or ``start`` is one of the two odd vertices).
-
-    Idea: walk along unused edges until you get stuck. The stack holds the
-    walk we are currently on. When the top vertex has no unused edge left,
-    it cannot be part of any further detour, so it is final: we move it to
-    the result. If a vertex deeper in the stack still has unused edges, the
-    loop automatically starts a new sub-tour from there - this is exactly
-    the "splice in another closed walk" step of the proof.
-    """
-    remaining = graph.copy()  # we delete used edges - never in the input!
-    stack = [start]
-    walk: list[Vertex] = []
-    while stack:
-        v = stack[-1]
-        neighbours = remaining.neighbors(v)
-        if neighbours:
-            # Walk on along an unused edge and delete it.
-            w = neighbours[0]
-            remaining.remove_edge(v, w)
-            stack.append(w)
-        else:
-            # Stuck at v: v is the next vertex of the result (from the end).
-            walk.append(stack.pop())
-    walk.reverse()  # the vertices were collected from the end of the walk
-    return walk
-
-
-def find_euler_circuit(graph: Graph) -> list[Vertex] | None:
-    """OPTIONAL: Return an Euler circuit ``[v0, ..., v0]`` or ``None``.
-
-    Graphs without edges give ``[]``. The input is not modified.
-
-    Raises:
-        ValueError: If the graph is directed.
-    """
-    _require_undirected(graph, "find_euler_circuit")
-    if graph.num_edges() == 0:
-        return []
-    if not has_euler_circuit(graph):
-        return None
-    # Any vertex with an edge can be the start of an Euler circuit.
-    start = next(v for v in graph.vertices() if graph.degree(v) > 0)
-    return _hierholzer(graph, start)
-
-
-def find_euler_trail(graph: Graph) -> list[Vertex] | None:
-    """OPTIONAL: Return an Euler trail (open or closed) or ``None``.
-
-    If there are two odd vertices, the trail starts at one and ends at the
-    other. Graphs without edges give ``[]``. The input is not modified.
-
-    Raises:
-        ValueError: If the graph is directed.
-    """
-    _require_undirected(graph, "find_euler_trail")
-    if graph.num_edges() == 0:
-        return []
-    if not has_euler_trail(graph):
-        return None
-    odd = _odd_degree_vertices(graph)
-    if odd:
-        # An open Euler trail must start (and end) at an odd vertex: every
-        # other vertex is left as often as it is entered.
-        start = odd[0]
-    else:
-        start = next(v for v in graph.vertices() if graph.degree(v) > 0)
-    return _hierholzer(graph, start)
-
-
 def find_hamiltonian_cycle(graph: Graph) -> list[Vertex] | None:
     """OPTIONAL: Return a Hamiltonian cycle ``[v0, ..., v0]`` or ``None``.
 
@@ -246,17 +172,15 @@ if __name__ == "__main__":
     nikolaus = Graph.from_edges(NIKOLAUS_EDGES)
     print("House of St. Nicholas")
     print("  Euler circuit:", has_euler_circuit(nikolaus))
-    print("  Euler trail:  ", format_path(find_euler_trail(nikolaus), directed=False))
+    print("  Euler trail:  ", has_euler_trail(nikolaus))
     print()
 
     lonneberga = small_weighted_graph()
-    print("Michel walks every path around Lönneberga once:")
-    print("  ", format_path(find_euler_trail(lonneberga), directed=False))
+    print("Lönneberga: Euler trail", has_euler_trail(lonneberga))
     print()
 
     for n in range(2, 7):
         print(f"K_{n}: Euler circuit {has_euler_circuit(complete_graph(n))}")
-    print("Euler circuit of K_5:", format_path(find_euler_circuit(complete_graph(5)), directed=False))
     print()
 
     print("Hamiltonian cycle of the Nikolaus house:", format_path(find_hamiltonian_cycle(nikolaus), directed=False))
@@ -272,10 +196,9 @@ if __name__ == "__main__":
         "b5": (1.6, 0), "b6": (2.1, 1.3), "b7": (2.1, -1.3),
     }
     land = ["Insel", "Nord", "Süd", "Ost"]
-    # The Nikolaus house drawn without lifting the pen: edges numbered in trail order.
+    # Highlight the two odd vertices of the Nikolaus house.
     house = {1: (0, 0), 2: (2, 0), 3: (0, 2), 4: (2, 2), 5: (1, 3.3)}
-    trail = find_euler_trail(nikolaus) or []
-    trail_edges = list(zip(trail, trail[1:]))
+    odd_vertices = _odd_degree_vertices(nikolaus)
     show(
         snapshot(
             koenigsberg,
@@ -289,10 +212,8 @@ if __name__ == "__main__":
             nikolaus,
             "House of St. Nicholas",
             layout=house,
-            highlight_edges=trail_edges,
-            edge_labels={edge: i + 1 for i, edge in enumerate(trail_edges)},
-            vertex_flags={trail[0]: ["start"], trail[-1]: ["target"]},
-            message=f"Euler trail: {format_path(trail, directed=False)}",
+            highlight_vertices=odd_vertices,
+            message="An Euler trail starts at one odd vertex and ends at the other.",
         ),
         snapshot(
             petersen_graph(),

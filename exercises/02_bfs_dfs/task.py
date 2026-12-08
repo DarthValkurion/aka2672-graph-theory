@@ -125,7 +125,7 @@ def dfs_recursive(graph: Graph, start: Vertex) -> list[Vertex]:
     raise NotImplementedError("TODO (optional): dfs_recursive")
 
 
-def bfs_layers(graph: Graph, start: Vertex) -> list[list[Vertex]]:
+def bfs_layers(graph: Graph, start: Vertex) ->   list[list[Vertex]]:
     """OPTIONAL: Return the BFS layers ``[[start], [distance 1], [distance 2], ...]``."""
     # TODO (optional): Group the vertices reached by bfs() by distance.
     raise NotImplementedError("TODO (optional): bfs_layers")

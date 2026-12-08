@@ -18,8 +18,8 @@ UNITS = sorted(p for p in EXERCISES_DIR.iterdir() if p.is_dir() and p.name[:2].i
 HAS_DEMOS = any((unit / "demo_solution.py").exists() for unit in UNITS)
 needs_demos = pytest.mark.skipif(not HAS_DEMOS, reason="student version without demo solutions")
 
-def test_there_are_ten_units() -> None:
-    assert [u.name[:2] for u in UNITS] == [f"{i:02d}" for i in range(1, 11)]
+def test_there_are_six_units() -> None:
+    assert [u.name[:2] for u in UNITS] == [f"{i:02d}" for i in range(1, 7)]
 
 
 @pytest.mark.parametrize("unit", UNITS, ids=lambda p: p.name)

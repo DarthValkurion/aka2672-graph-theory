@@ -36,21 +36,17 @@ Die Tests für die Pflichtfunktionen schlagen fehl, solange dort `NotImplemented
 | 4 | [Kürzeste Wege](exercises/04_shortest_paths/README.md) | [Einführung](exercises/04_shortest_paths/THEORIE.md) |
 | 5 | [Euler- und Hamiltonprobleme](exercises/05_euler_hamilton/README.md) | [Einführung](exercises/05_euler_hamilton/THEORIE.md) |
 | 6 | [Graphfärbung](exercises/06_graph_coloring/README.md) | [Einführung](exercises/06_graph_coloring/THEORIE.md) |
-| 7 | [Bipartites Matching](exercises/07_matching/README.md) | [Einführung](exercises/07_matching/THEORIE.md) |
-| 8 | [Maximale Flüsse](exercises/08_max_flow/README.md) | [Einführung](exercises/08_max_flow/THEORIE.md) |
-| 9 | [Planarität und Komplexität](exercises/09_planarity_complexity/README.md) | [Einführung](exercises/09_planarity_complexity/THEORIE.md) |
-| 10 | [Abschlussprojekt Nangijala](exercises/10_final_project/README.md) | [Einführung](exercises/10_final_project/THEORIE.md) |
 
-Jede Einheit enthält `task.py` zum Bearbeiten, `test_task.py` zum Prüfen und eine README mit dem Arbeitsauftrag. Die Einheiten 1 bis 9 kannst du unabhängig bearbeiten. Im Abschlussprojekt greifst du auf Funktionen aus früheren Einheiten zurück.
+Jede Einheit enthält `task.py` zum Bearbeiten, `test_task.py` zum Prüfen und eine README mit dem Arbeitsauftrag. Du kannst die sechs Einheiten unabhängig voneinander bearbeiten.
 
 Die [Bibliotheksdokumentation](docs/README.md) beschreibt `Graph`, die Hilfsfunktionen und den Browser-Player. Im Ordner [`examples/`](examples/) findest du lauffähige Beispiele.
 
 ## Hinweise für Lehrende
 
+- `python teaching/build_slides.py` erstellt interaktive Lehrfolien für alle sechs Einheiten. Öffne anschließend `dist/folien/index.html` im Browser. Die Folien enthalten Graphanimationen und ausklappbare Sprechnotizen.
 - `python tools/make_student_version.py` erzeugt `dist/graphentheorie-kurs-studierende.zip` ohne `demo_solution.py` und `demo_animation.py`.
 - `python -m pytest --impl=demo` prüft die Musterlösungen, `python -m pytest tests` die Bibliothek und die Projektstruktur.
-- `python exercises/02_bfs_dfs/demo_animation.py` öffnet die Animationen der zweiten Einheit. Die Einheiten 2 bis 9 haben jeweils eine `demo_animation.py`.
-- Im Abschlussprojekt kannst du mit `PREVIOUS = "demo_solution"` auf die Musterlösungen früherer Einheiten umschalten, sofern sie vorliegen.
+- `python exercises/02_bfs_dfs/demo_animation.py` öffnet die Animationen der zweiten Einheit. Die Einheiten 2 bis 6 haben jeweils eine `demo_animation.py`.
 
 ## Hinweise zum Kursmaterial
 

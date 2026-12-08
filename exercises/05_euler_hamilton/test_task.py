@@ -22,8 +22,6 @@ from lib.generators import (
 )
 from lib.graph import Graph
 from lib.testing import (
-    assert_valid_euler_circuit,
-    assert_valid_euler_trail,
     assert_valid_hamiltonian_cycle,
     count_components,
     load_implementation,
@@ -244,114 +242,6 @@ def test_euler_checks_reject_directed() -> None:
         impl.has_euler_circuit(directed)
     with pytest.raises(ValueError):
         impl.has_euler_trail(directed)
-
-
-# ----------------------------------------------------------------------
-# Optional: find_euler_circuit
-# ----------------------------------------------------------------------
-@skip_if_not_implemented
-@pytest.mark.parametrize(
-    "graph",
-    [
-        cycle_graph(3),
-        cycle_graph(7),
-        complete_graph(5),
-        complete_graph(7),
-        figure_eight(),
-        complete_bipartite_graph(2, 4),
-        complete_bipartite_graph(4, 4),
-        triangle_with_isolated_vertices(),
-    ],
-)
-def test_find_euler_circuit(graph: Graph) -> None:
-    before = graph.copy()
-    walk = impl.find_euler_circuit(graph)
-    assert_valid_euler_circuit(graph, walk)
-    assert graph == before  # the input is not modified
-
-
-@skip_if_not_implemented
-@pytest.mark.parametrize("seed", range(5))
-def test_find_euler_circuit_random(seed: int) -> None:
-    graph = make_eulerian(random_connected_graph(20, 25, seed=seed))
-    assert_valid_euler_circuit(graph, impl.find_euler_circuit(graph))
-
-
-@skip_if_not_implemented
-def test_find_euler_circuit_without_edges() -> None:
-    assert impl.find_euler_circuit(Graph()) == []
-    assert impl.find_euler_circuit(only_vertices("Ida", "Alfred")) == []
-
-
-@skip_if_not_implemented
-@pytest.mark.parametrize("graph", [nikolaus(), koenigsberg(), two_triangles(), path_graph(4), petersen_graph()])
-def test_find_euler_circuit_none(graph: Graph) -> None:
-    assert impl.find_euler_circuit(graph) is None
-
-
-@skip_if_not_implemented
-def test_find_euler_circuit_rejects_directed() -> None:
-    with pytest.raises(ValueError):
-        impl.find_euler_circuit(Graph.from_edges([(1, 2), (2, 3), (3, 1)], directed=True))
-
-
-# ----------------------------------------------------------------------
-# Optional: find_euler_trail
-# ----------------------------------------------------------------------
-@skip_if_not_implemented
-@pytest.mark.parametrize(
-    ("graph", "ends"),
-    [
-        (nikolaus(), {1, 2}),
-        (small_weighted_graph(), {"Katthult", "Lönneberga"}),
-        (path_graph(6), {0, 5}),
-        (path_graph(2), {0, 1}),
-        (grid_graph(2, 3), {(0, 1), (1, 1)}),
-    ],
-)
-def test_find_euler_trail_open(graph: Graph, ends: set) -> None:
-    before = graph.copy()
-    walk = impl.find_euler_trail(graph)
-    assert_valid_euler_trail(graph, walk)
-    assert {walk[0], walk[-1]} == ends  # it runs from one odd vertex to the other
-    assert graph == before  # the input is not modified
-
-
-@skip_if_not_implemented
-@pytest.mark.parametrize("seed", range(5))
-def test_find_euler_trail_random(seed: int) -> None:
-    # Removing one edge u - v from an Eulerian graph leaves exactly two odd
-    # vertices u and v (and keeps the graph connected).
-    graph = make_eulerian(random_connected_graph(15, 12, seed=seed))
-    u, v, _ = graph.edges()[0]
-    graph.remove_edge(u, v)
-    walk = impl.find_euler_trail(graph)
-    assert_valid_euler_trail(graph, walk)
-    assert {walk[0], walk[-1]} == {u, v}
-
-
-@skip_if_not_implemented
-def test_find_euler_trail_closed() -> None:
-    graph = complete_graph(5)
-    assert_valid_euler_trail(graph, impl.find_euler_trail(graph))
-
-
-@skip_if_not_implemented
-def test_find_euler_trail_without_edges() -> None:
-    assert impl.find_euler_trail(Graph()) == []
-    assert impl.find_euler_trail(only_vertices(1)) == []
-
-
-@skip_if_not_implemented
-@pytest.mark.parametrize("graph", [koenigsberg(), complete_graph(4), triangle_and_edge(), star_graph(3)])
-def test_find_euler_trail_none(graph: Graph) -> None:
-    assert impl.find_euler_trail(graph) is None
-
-
-@skip_if_not_implemented
-def test_find_euler_trail_rejects_directed() -> None:
-    with pytest.raises(ValueError):
-        impl.find_euler_trail(Graph.from_edges([(1, 2)], directed=True))
 
 
 # ----------------------------------------------------------------------

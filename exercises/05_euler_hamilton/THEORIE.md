@@ -8,7 +8,7 @@
 | Zusammenhang und Gradparität | Die Existenz von Eulerzügen und Eulerkreisen entscheiden |
 | Unterteilung von Kanten | Parallele Brücken mit einem einfachen Graphen modellieren |
 | Hamiltonkreis, notwendige und hinreichende Bedingungen | Die Papieraufgaben zu Hamiltonkreisen begründen |
-| und Backtracking | Die optionalen Suchfunktionen verstehen |
+| Backtracking | Die optionale Hamiltonkreissuche verstehen |
 
 ## 2. Einführung
 
@@ -43,4 +43,4 @@ Im gerichteten Graphen entspricht ein Besuch einer ankommenden und einer abgehen
 
 Beim Briefträgerproblem darfst du Kanten mehrfach nutzen. Stell dir jede zusätzliche Benutzung als Kopie der Kante vor. Der entstehende Graph muss einen Eulerkreis haben. Eine zusätzlich durchlaufene Verbindung zwischen zwei ungeraden Knoten ändert die Parität ihrer Grade. An den inneren Knoten des Wegs kommen je zwei Kanten hinzu.
 
-[Arbeitsauftrag](README.md) · [Komplexität der Hamiltonkreissuche](../09_planarity_complexity/THEORIE.md)
+[Arbeitsauftrag](README.md)
