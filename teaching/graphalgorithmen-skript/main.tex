@@ -1,0 +1,639 @@
+\documentclass[a4paper,11pt]{article}
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\fi
+\usepackage[ngerman]{babel}
+\usepackage[autostyle=true]{csquotes}
+\usepackage[margin=24mm]{geometry}
+\usepackage{booktabs}
+\usepackage[hidelinks]{hyperref}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{.55em}
+\raggedbottom
+
+\title{Graphalgorithmen\\[.3em]\large Spezifikationen, Invarianten und Laufzeiten}
+\author{Graphentheorie-Kurs der Aka Kunterbunt}
+\date{}
+
+\begin{document}
+\maketitle
+
+In diesem Skript steht die Wahl der Datenstruktur im Mittelpunkt.
+Für jedes Verfahren prüfen wir, für welche Eingaben es gilt, welchen
+Zustand es verwaltet und woran man ein korrektes Ergebnis erkennt.
+Die Beispiele greifen Figuren und Schauplätze aus Astrid Lindgrens
+Welt auf. Buchstaben wie A sind Kurzbezeichnungen in den Abbildungen.
+Zustellzeiten, Spielregeln und Gartenwege sind didaktische Modelle.
+
+\paragraph{Lernziele}
+Nach der Lektüre kannst du eine Graphrepräsentation anhand ihrer
+Zugriffskosten auswählen, Such- und Optimierungsverfahren anhand
+ihrer Invarianten erklären und Implementierungen mit gezielten
+Gegenbeispielen prüfen.
+
+\paragraph{Pseudocode und Schrittfolgen}
+Der Pfeil \(\gets\) weist einer Variablen einen neuen Wert zu.
+Eingerückte Zeilen gehören zur Bedingung oder Schleife darüber.
+In den Schrittfolgen zeigt jeder Klick den Zustand nach dem
+nächsten Schritt. Sage vor dem Weiterblättern voraus, was sich in der
+Warteschlange, im Stapel oder in der Ergebnistabelle ändert.
+
+\tableofcontents
+
+\section{Graphen modellieren}
+
+\subsection*{Das Briefnetz von Bullerbü}
+
+Im kleinen Briefnetz schreibt Lisa (A) an Inga (B), und Inga schreibt
+an Britta (C). Jeder Knoten steht für eine Person. Ein Pfeil führt vom
+Absender zum Empfänger. Als erfundene Zustellzeiten verwenden wir vier
+und zwei Minuten. Bosse (D) gehört in diesem Ausschnitt zum Netz,
+hat dort aber keine Briefe. Für einen Fußweg, den man in beiden
+Richtungen gehen kann, eignet sich eine ungerichtete Kante.
+
+Die Kursbibliothek legt beim Einfügen einer Kante fehlende Endknoten
+automatisch an. Bosse muss man mit \texttt{add\_vertex("Bosse")}
+ausdrücklich hinzufügen. Ohne angegebenes Gewicht speichert
+\texttt{Graph} den Wert 1. Die Klasse erlaubt keine Schleifen und
+keine Mehrfachkanten in derselben Richtung.
+
+\subsection*{Drei Zugriffe auf dieselben Daten}
+
+In der Adjazenzliste speichert Lisas Wörterbuch Inga mit dem Gewicht 4
+und Ingas Wörterbuch Britta mit dem Gewicht 2. Britta und Bosse haben
+leere Einträge.
+
+\begin{center}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Methodenaufruf & Rückgabe \\
+    \midrule
+    \texttt{neighbors("Lisa")} & \texttt{["Inga"]} \\
+    \texttt{weight("Lisa", "Inga")} & \texttt{4} \\
+    \texttt{has\_edge("Inga", "Lisa")} & \texttt{False} \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Eine ungerichtete Kante steht in beiden Nachbarschaften.
+\texttt{edges()} gibt sie einmal aus. Die Methode \texttt{predecessors(v)}
+liefert im gerichteten Graphen die Quellen der eingehenden Kanten.
+
+Die binäre Adjazenzmatrix benutzt für die Zeilen und die Spalten
+dieselbe festgelegte Knotenreihenfolge. In der Zeile von A trägt die
+Spalte von B eine 1. Der Eintrag an der umgekehrten Position ist 0.
+Diese Matrix erfasst die Existenz einer Kante. Für Gewichte braucht
+eine gewichtete Matrix eine eigene Darstellung für fehlende Kanten,
+da auch eine vorhandene Kante das Gewicht 0 haben kann.
+
+\subsection*{Aufwand und Kurskonventionen}
+
+Bei wenigen Kanten ist die Adjazenzliste speichersparend. Eine Suche
+kann die Nachbarn eines Knotens direkt durchlaufen. Die Matrix
+reserviert einen Eintrag pro Knotenpaar und liest für eine
+Nachbarschaft die gesamte Zeile. Ein Kantentest ist in beiden
+Darstellungen schnell. Die Matrix adressiert die Zelle direkt, die
+Kursbibliothek prüft den Schlüssel im Wörterbuch. Knoten und
+Nachbarschaften kommen aus der Kursbibliothek in Einfügereihenfolge
+zurück. Lege algorithmische Zustände wie besucht, Abstand oder
+Vorgänger in separaten Datenstrukturen ab.
+
+\paragraph{Schnittstellenvertrag}
+Die Eingabe besteht aus eindeutigen, hashbaren Knotennamen und einer
+Liste gewichteter Verbindungen. Die Richtung ist eine Eigenschaft
+des gesamten Graphobjekts. Eingefügte Knoten bleiben auch ohne Kante
+abfragbar. Die Adjazenzmatrix benutzt eine feste Reihenfolge, die
+alle Knoten genau einmal enthält. Der Kurscode übernimmt dafür
+standardmäßig die Reihenfolge aus \texttt{graph.vertices()}.
+
+\paragraph{Kostenmodell}
+Im Folgenden steht \(n\) für die Anzahl der Knoten und \(m\) für
+die Anzahl der Kanten. Für Wörterbuch- und Mengenzugriffe setzen
+wir erwartete konstante Zeit voraus. Die Adjazenzliste des Kurses
+belegt \(O(n+m)\) Speicher, die Matrix \(O(n^2)\).
+Mit der Nachbaranzahl \(d(u)\) kostet das Auslesen von
+\texttt{neighbors(u)} \(O(1+d(u))\), der Scan einer Matrixzeile
+dagegen \(O(n)\). Ein Matrixzugriff auf eine einzelne Kante
+setzt voraus, dass die beiden Indizes bereits bekannt sind.
+Diese Laufzeitangaben zählen algorithmische Operationen ohne
+Visualisierung \cite[Kap.\ 5]{erickson2019}.
+
+\paragraph{Kontrollfrage}
+Wie kommt Bosse ohne Brief ins Netz? Die beiden Kanten legen Lisa,
+Inga und Britta an. Bosse bekommt einen eigenen Knoteneintrag.
+
+\section{Breiten- und Tiefensuche}
+
+\subsection*{Breitensuche mit einer Warteschlange}
+
+\paragraph{Ein- und Ausgabe}
+\texttt{bfs(graph, start)} liefert zwei Wörterbücher für die
+erreichbaren Knoten. Das erste speichert den Abstand in Kanten,
+das zweite den Vorgänger. Bei einem unbekannten Start meldet
+die Kursimplementierung \texttt{KeyError}. Im gerichteten Graphen
+folgt die Suche ausgehenden Kanten \cite[Kap.\ 5]{erickson2019}.
+
+Von Mittelhof (A) aus gibt es im Folienbeispiel Wege zur Schule (B)
+und zum Südhof (C). Der Kaufladen (D) ist über die Schule erreichbar.
+Lisa möchte den Kaufladen mit möglichst wenigen Wegabschnitten
+erreichen.
+
+BFS legt Mittelhof mit Distanz 0 und dem Vorgänger \texttt{None}
+in die Warteschlange. Beim Entnehmen von A entdeckt sie B und C.
+Beide erhalten Distanz 1 und Vorgänger A. B wird als Nächstes
+entnommen. D ist über B erreichbar und erhält Distanz 2 und
+Vorgänger B. Die Warteschlange enthält jetzt \texttt{[C, D]}.
+Wenn B und C beide D als Nachbarn hätten, würde der Eintrag im
+Distanzwörterbuch ein zweites Einreihen verhindern. Deshalb markiert
+BFS bereits beim Einreihen.
+
+Die Python-Datenstruktur \texttt{collections.deque} bietet
+\texttt{append()} zum Einreihen am Ende und \texttt{popleft()} zum
+Entnehmen am Anfang \cite{pythoncontainers}. Die Vorgänger führen
+vom Kaufladen über die Schule zurück zum Mittelhof. Nach dem Umdrehen
+steht die Route in Laufrichtung. Für ein unerreichbares Ziel liefert
+die Wegsuche \texttt{None}. Die Kursrekonstruktion benutzt
+\texttt{None} auch als Endmarke der Vorgängerkette. Die Pfadbeispiele
+verwenden deshalb Zeichenketten als Knoten.
+
+\paragraph{Invariante der Warteschlange}
+Die gespeicherten Abstände nehmen vom Kopf bis zum Ende der
+Warteschlange nie ab. Jeder neu eingereihte Knoten hat einen
+Vorgänger aus der vorigen Schicht. Weil eine kürzere Route den
+Knoten bereits aus einer früheren Schicht erreicht hätte, ist der
+erste gespeicherte Abstand endgültig. Das gilt für die Anzahl der
+Kanten. Bei verschiedenen Kantengewichten ist die Gesamtkostenfrage
+aus Abschnitt~\ref{sec:wege} ein anderes Problem.
+
+\subsection*{Tiefensuche mit einem Stapel}
+
+DFS arbeitet den zuletzt abgelegten Eintrag zuerst ab. Die
+iterative Version im Kurs kann dazu eine Python-Liste mit
+\texttt{append()} und \texttt{pop()} verwenden. Sie markiert beim
+ersten Entnehmen und überspringt weitere Einträge desselben
+Knotens. Soll im Beispiel B vor C entnommen werden, muss C bei
+dieser Stapelvariante zuerst abgelegt werden. Eine rekursive DFS
+benutzt stattdessen den Aufrufstapel. Ein expliziter Stapel
+vermeidet Pythons Rekursionslimit bei tiefen Graphen.
+
+Die Besuchsreihenfolge hängt von der Nachbarreihenfolge ab. BFS
+und DFS erreichen ab demselben Start dieselben Knoten, können sie
+aber in anderer Reihenfolge verarbeiten. Für Zusammenhangskomponenten
+im ungerichteten Graphen startet man nach jeder abgeschlossenen
+Suche am nächsten noch unbekannten Knoten. Die gemeinsame
+Besuchsmenge gehört zum gesamten Lauf. Ein isolierter Knoten ergibt
+eine Komponente mit einem einzigen Element.
+
+\subsection*{Kreise mit dem aktiven Pfad erkennen}
+
+Die Variante zur Kreiserkennung speichert aktive Stapelrahmen mit
+einem Knoten und der Position in seiner Nachbarliste. Ein aktiver
+Knoten liegt auf dem aktuellen Pfad. Ein abgeschlossener Knoten hat
+seine Nachbarschaft bereits vollständig geprüft. Bei den Kanten von
+A nach B, B nach C und C nach A zeigt der letzte Schritt auf das
+noch aktive A und schließt einen Kreis. Liegt ein erreichter Nachbar
+bereits in der Menge der abgeschlossenen Knoten, läuft die Suche
+weiter. Im ungerichteten Graphen überspringt sie die Rückrichtung
+der unmittelbaren Vorgängerkante. Starte die Prüfung bei jedem
+noch unbesuchten Knoten, damit sie auch getrennte Komponenten erfasst
+\cite[Kap.\ 6]{erickson2019}.
+
+\paragraph{Aufwand}
+Bei BFS wird jeder erreichbare Knoten höchstens einmal eingereiht.
+Bei der Stapel-DFS des Kurses kann ein Knoten mehrfach abgelegt
+werden. Seine Nachbarn werden trotzdem nur bei der ersten
+Entnahme geprüft. Jede dieser Suchvarianten benötigt mit
+Adjazenzlisten höchstens \(O(n+m)\) Zeit. Die BFS benötigt
+\(O(n)\) Zusatzspeicher. Der Stapel der DFS kann wegen der
+Mehrfacheinträge auf \(O(n+m)\) anwachsen.
+
+\paragraph{Kontrollfrage}
+Welchen Zustand muss die gerichtete Kreiserkennung zusätzlich zur
+Menge \enquote{besucht} kennen? Sie muss erkennen, welche Knoten
+gerade auf dem aktiven DFS-Pfad liegen.
+
+\section{Spannbäume und Kruskal}
+
+\subsection*{Ein Grundnetz für Katthult, Gibberyd und die Kirche}
+
+Kruskal erhält einen ungerichteten, gewichteten Graphen. Die Aufgabe
+ist, alle Knoten jeder Komponente mit möglichst geringen
+Gesamtkosten zu verbinden. Bewertet wird die Summe der ausgewählten
+Kantengewichte. Zu Beginn hat jeder Knoten eine
+eigene Komponente. Danach verarbeitet Kruskal die Kanten aufsteigend
+nach Gewicht. In diesem Ausschnitt des Lönneberga-Kursgraphen sollen
+Wege markiert werden, die Katthult (A), Gibberyd (B) und die Kirche
+(C) bei möglichst geringer Summe der Gehminuten verbinden.
+
+\paragraph{Ein- und Ausgabe}
+\texttt{kruskal(graph)} erwartet einen ungerichteten, gewichteten
+Graphen und liefert die Kanten eines minimalen Spannwalds.
+Die Knotenmenge stammt aus der Eingabe. Ein isolierter Ort ist
+deshalb auch dann Teil des Ergebnismodells, wenn keine Kante zu ihm
+in der Liste steht \cite[Kap.\ 7]{erickson2019}.
+
+\begin{center}
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    Schritt & Weg in Minuten & Entscheidung & Komponenten danach \\
+    \midrule
+    1 & A--B, 2 Minuten & übernehmen & AB und C \\
+    2 & B--C, 3 Minuten & übernehmen & ABC \\
+    3 & A--C, 7 Minuten & überspringen & ABC \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+Im letzten Schritt ist die Kirche von Katthult aus schon über
+Gibberyd erreichbar. Der markierte Wegverbund wiegt insgesamt 5.
+Eine weitere Kante zwischen Katthult und der Kirche würde einen Kreis schließen.
+Getrennte Komponenten bleiben getrennt. Zusammen bilden ihre Bäume
+einen minimalen Spannwald. Ein isolierter Knoten wie Vimmerby (F)
+benötigt keine Kante. Kruskal erlaubt negative Gewichte. Gleiche Gewichte können
+je nach Reihenfolge zu verschiedenen optimalen Ergebnissen führen.
+
+\subsection*{Komponenten mit Union-Find verwalten}
+
+Der interne Zustand von \texttt{UnionFind} besteht aus Elternzeigern
+und Komponentengrößen. Ein Elternzeiger ist ein Verweis im
+Datenspeicher. Er muss keiner Kante des Eingabegraphen entsprechen.
+Jede Wurzel zeigt auf sich selbst. \texttt{find(v)} folgt den
+Zeigern bis zur Wurzel und gibt sie als Repräsentanten der
+Komponente zurück.
+
+Im Beispiel zeigt C zunächst auf B und B auf A. Nach
+\texttt{find(C)} zeigt C direkt auf A. Diese Pfadkompression
+verkürzt spätere Zugriffe. Wenn Kruskal anschließend die
+Komponenten von C und D vereinigen will, vergleicht
+\texttt{union(C, D)} ihre Wurzeln A und D. Die Wurzel D der
+kleineren Komponente wird unter A gehängt. Bei identischen
+Wurzeln bleibt die Gruppenzugehörigkeit gleich und \texttt{union()}
+liefert \texttt{False}. Kruskal kann den Rückgabewert unmittelbar
+als Entscheidung für die Ergebnisliste verwenden.
+
+\paragraph{Invariante und Auswahlregel}
+Die gewählten Kanten bilden einen Wald.
+\texttt{UnionFind} speichert zu jedem Zeitpunkt genau dessen
+Komponenten. Sind die Wurzeln zweier Endpunkte verschieden,
+kann die geprüfte Kante zwei Bäume verbinden. Die aufsteigende
+Reihenfolge sichert zusätzlich die Minimalität. Über den Schnitt
+zwischen einer aktuellen Komponente und den übrigen Knoten
+wählt das Verfahren eine günstigste verfügbare Verbindung.
+Die Kreiskontrolle allein würde auch teurere Spannbäume zulassen
+\cite{kruskal1956,erickson2019}.
+
+\paragraph{Aufwand}
+Die Initialisierung benötigt \(O(n)\) Zeit. Das Sortieren kostet
+höchstens \(O(m\log(m+1))\). Vereinigung nach Größe hält die
+Zeigerpfade logarithmisch kurz, Pfadkompression kann sie weiter
+verkürzen. Für den einfachen Kursgraphen ergibt das insgesamt
+\(O(n+m\log(n+1))\) Zeit. Die Ergebnisliste kann mit
+\texttt{spanning\_tree\_weight()} bewertet werden.
+
+\paragraph{Kontrollfrage}
+Was ändert \texttt{find(C)}? Es verkürzt den internen Zeigerpfad.
+Die Komponente, ihr Repräsentant und Kruskals ausgewählte Kanten
+bleiben gleich.
+
+\section{Kürzeste Wege}
+\label{sec:wege}
+
+\subsection*{Michels Weg von Katthult zur Kirche}
+
+Michel startet in Katthult (A) und will möglichst schnell zur Kirche
+(C). Der direkte Weg dauert 7 Minuten. Über Gibberyd (B) sind es
+2 plus 3, also 5 Minuten. Die Gewichte stammen aus dem
+Lönneberga-Kursgraphen. Auf diesen Folien stellen die Kanten jeweils
+eine feste Richtung dar. Sobald die Suche die Route über B
+betrachtet, verbessert sie \texttt{dist["C"]} von 7 auf 5.
+Gleichzeitig wechselt \texttt{parent["C"]} von A zu B. So passen
+die Kosten und die rekonstruierte Route zusammen.
+
+\subsection*{Dijkstra und die Prioritätswarteschlange}
+
+\paragraph{Ein- und Ausgabe}
+\texttt{dijkstra(graph, start)} liefert für jeden erreichbaren Knoten
+die kleinsten kumulierten Wegkosten und einen Vorgänger.
+\texttt{shortest\_route()} baut daraus eine konkrete Route und
+liefert bei einem unerreichbaren Ziel \texttt{None}. Der
+Kursvertrag fordert nichtnegative Gewichte im gesamten
+Eingabegraphen \cite[Kap.\ 8]{erickson2019}.
+
+Die Priorität eines Heap-Eintrags ist die vorläufige Distanz.
+Dijkstra beginnt mit A und Distanz 0. Bei der Verarbeitung von A
+kommen B mit 2 und C mit 7 in den Heap. Dann entnimmt Dijkstra B
+mit 2, relaxiert seine ausgehende Kante nach C und fügt C mit 5
+hinzu. Der Eintrag von C mit 7 bleibt im Heap liegen. Der nächste
+Eintrag ist C mit 5, damit ist die Distanz von C endgültig. Wenn
+später C mit 7 entnommen wird, überspringt Dijkstra es, da C
+bereits abgeschlossen ist.
+
+Im Kurs enthält ein \texttt{heapq}-Eintrag Distanz, Zähler und
+Knoten. Der fortlaufende Zähler entscheidet bei gleicher Distanz.
+So muss Python die Knotennamen nicht vergleichen. Das ist bei
+gemischten Knotentypen wichtig. Die Tabelle auf den Folien lässt
+den Zähler weg und zeigt die Heap-Einträge nach Priorität. Beim
+Min-Heap genügt der Zugriff auf die Wurzel, um das Minimum zu lesen.
+Einfügen und Entnehmen kosten logarithmische Zeit in der Größe
+des Heaps \cite{pythonheap}.
+
+\paragraph{Invariante und Aufwand}
+Jeder abgeschlossene Knoten besitzt seine endgültige Distanz.
+Für jede Kante aus dem abgeschlossenen Bereich wurde die
+Relaxation bereits versucht. Der erste offene Knoten eines
+alternativen Wegs ist daher über diesen Weg mindestens so teuer
+wie sein vorläufiger Eintrag. Dieser beträgt mindestens das
+entnommene Minimum. Weitere nichtnegative Kanten können
+diese Kosten nur beibehalten oder erhöhen.
+Jede erfolgreiche Relaxation erzeugt höchstens einen neuen
+Heap-Eintrag, insgesamt also \(O(m+1)\) Einträge. Einschließlich
+der Gewichtsprüfung ergibt sich für den einfachen Kursgraphen die
+obere Schranke \(O((n+m)\log(n+1))\). Vorläufige und veraltete
+Einträge brauchen zusammen mit den Wörterbüchern \(O(n+m)\) Speicher.
+
+\subsection*{Bellman-Ford und negative Gewichte}
+
+Bellman-Ford benutzt die Kanten als Liste und prüft sie pro Runde
+einmal. Relaxiert werden nur Kanten, deren Quelle bereits eine
+Distanz hat. Bei einer Runde ohne Verbesserung kann der Lauf
+enden. Andernfalls sind bis zur Anzahl der Knoten minus eins
+reguläre Runden vorgesehen. Eine weitere mögliche Verbesserung
+nach diesen Runden zeigt einen vom Start erreichbaren negativen
+Zyklus an. Der Kurscode meldet ihn mit \texttt{ValueError}.
+
+Im Spielbeispiel erhält Michel auf dem Weg von A nach B einen Bonus
+von 3 Punkten. Die Kosten dieser Kante sind deshalb \(-3\). Der
+Weg vom Start S nach A und der Rückweg von B nach A kosten je
+1 Punkt. Jede Runde durch A, B, A senkt die Kosten um weitere 2 Punkte.
+Im ungerichteten Fall bildet schon das Hin- und Zurücklaufen auf
+einer negativen Kante einen negativen geschlossenen Weg. Deshalb
+weist die Kursimplementierung ungerichtete Graphen mit negativen
+Kanten grundsätzlich ab \cite[Kap.\ 8]{erickson2019}.
+
+\paragraph{Rundeninvariante und Aufwand}
+Jeder gespeicherte Wert stammt von einem tatsächlich gefundenen
+Weg. Nach \(k\) vollständigen Runden sind alle Wege mit höchstens
+\(k\) Kanten berücksichtigt oder bereits durch günstigere Wege
+ersetzt. Aktualisierungen innerhalb einer Runde können schon
+längere Wege erfassen. Bei vorhandenen Kanten kosten die
+Relaxationsrunden im ungünstigsten Fall \(O(nm)\) Zeit. Der
+Aufbau der Kantenliste kostet zusätzlich \(O(n+m)\).
+
+\paragraph{Gegenbeispiel zur Gewichtsannahme}
+In einem zweiten Testgraphen führen Kanten von S nach X mit
+Kosten 2, von S nach Y mit Kosten 3 und von Y nach X mit
+Kosten \(-2\). Ohne Gewichtsprüfung würde Dijkstra X mit 2
+abschließen, bevor Y verarbeitet wird. Bellman-Ford liefert
+für X den korrekten Wert 1 über Y. In der Schrittfolge steht Y nach X
+am Anfang der Kantenliste. In Runde 1 fehlt beim Prüfen dieser Kante
+noch die Distanz von Y. Nach Runde 1 stehen für X und Y die Werte 2
+und 3 fest. In Runde 2 verbessert die Kante den Wert von X auf 1.
+Die Kontrollrunde findet keine weitere Verbesserung \cite{kurs}.
+
+\paragraph{Kontrollfrage}
+Wann steht Michels kürzeste Gehzeit fest? Beim Entnehmen des
+gültigen Heap-Eintrags für C mit Distanz 5. Das Einfügen von C mit
+Distanz 7 markiert lediglich einen vorläufigen Kandidaten.
+
+\section{Euler- und Hamiltonprobleme}
+
+\subsection*{Pippi geht alle Gartenwege ab}
+
+Pippi will bei der Villa Kunterbunt jeden Gartenweg genau einmal
+abgehen. Die Stationen sind Veranda (A), Baum (B), Gartenhaus (C)
+und Tor (D). Ein solcher Eulerzug darf dieselbe Station wiederholt
+passieren. Ein Eulerkreis endet am Start.
+Die Funktionen \texttt{has\_euler\_trail()} und
+\texttt{has\_euler\_circuit()} entscheiden für einen ungerichteten
+Graphen jeweils die Existenz eines solchen Zugs \cite{eulerpath,kurs}.
+Die Prüfung beginnt mit den
+Knoten, die mindestens eine Kante haben. Ist diese Liste leer,
+liefert der Kurs für Eulerzug und Eulerkreis \texttt{True}.
+Ansonsten startet die DFS bei einem der Knoten auf der Liste.
+Erreicht sie einen Knoten mit Kante nicht, scheitern beide Prüfungen.
+
+Anschließend zählt man Knoten mit ungeradem Grad. Bei null
+ungeraden Graden ist ein geschlossener Eulerzug möglich. Bei zwei
+ungeraden Graden kann ein offener Eulerzug von einem dieser Knoten
+zum anderen führen. Bei mehr als zwei liefert der Algorithmus
+\texttt{False}. Im linken Vergleichsbild hat A drei Nachbarn und
+D einen. B und C haben zwei. Vom Tor geht Pippi über die Veranda,
+den Baum und das Gartenhaus zurück zur Veranda. Sie benutzt dabei
+alle vier Kanten genau einmal. Beim getrennten Graphen auf der
+nächsten Folie scheitert die Zusammenhangsprüfung schon vor dem Zählen.
+
+\paragraph{Aufwand und Ergebnisprüfung}
+Eine DFS über die relevanten Knoten und ein Durchlauf zum Zählen
+der ungeraden Grade benötigen zusammen \(O(n+m)\) Zeit.
+Eine konstruierte Route lässt sich unabhängig davon validieren.
+Für jedes aufeinanderfolgende Knotenpaar muss eine Kante existieren,
+und jede Eingabekante muss genau einmal in der Route vorkommen.
+Beim Eulerkreis müssen Start und Ende übereinstimmen.
+
+\subsection*{Pippis Runde durch alle Stationen}
+
+Der Hamiltonkreis besucht alle Knoten und schließt die Route mit
+einer Kante zurück zum Start. Die optionale Kurssuche fixiert einen
+Startknoten und liefert eine geschlossene Knotenliste oder
+\texttt{None}. Sie hält eine geordnete Pfadliste für das Ergebnis
+und eine Menge für schnelle Mitgliedschaftsprüfungen.
+
+\paragraph{Invariante des Suchzustands}
+Die Pfadliste enthält einen gültigen Pfad mit paarweise
+verschiedenen Knoten. Die Menge enthält jederzeit exakt diese
+Knoten. Eine zulässige Erweiterung erhält beide Eigenschaften.
+Beim Zurückgehen stellt die Suche den Zustand vor der
+Erweiterung wieder her. Dadurch stehen der nächste Zweig und
+seine Kandidaten wieder zur Verfügung \cite[Kap.\ 2]{erickson2019}.
+
+Für den zweiten Gartenplan sucht Pippi eine Runde durch alle vier
+Stationen. Im Quadrat mit Diagonale A--C kann die Suche von A zuerst nach C
+gehen. Der mögliche Nachfolger B hat danach keinen freien Nachbarn.
+Dasselbe gilt, wenn die Suche von C stattdessen D versucht. Der
+Schritt nach C wird zurückgenommen. Ein anderer Zweig erreicht
+mit A, B, C, D alle Knoten. Erst die Kante D--A macht daraus
+den Kreis \texttt{[A, B, C, D, A]}. Die Reihenfolge der
+Nachbarn bestimmt, welcher mögliche Zweig zuerst ausprobiert
+wird. Die Tabelle auf der Folie zeigt einen möglichen Ablauf.
+
+Für einen einfachen Graphen mit mindestens drei Knoten liefert
+die Suche \texttt{None}, sobald alle möglichen Fortsetzungen
+ausgeschöpft sind. Selbst bei fixiertem Start können bis zu
+\((n-1)!\) Reihenfolgen der übrigen Knoten infrage kommen.
+Für die Kursvariante ergibt sich \(O(n!)\) als grobe obere
+Zeitschranke. Wenige Nachbarn und ein früher Treffer können den
+tatsächlichen Suchaufwand stark reduzieren.
+
+\paragraph{Kontrollfrage}
+Warum muss die letzte Kante überprüft werden? Ein Pfad durch
+alle Knoten ist erst dann ein Hamiltonkreis, wenn sein Ende mit dem
+Start verbunden ist.
+
+\section{Graphfärbung}
+
+\subsection*{Die Sitzordnung in der Villa Kunterbunt}
+
+Pippi (A), Tommy (B), Annika (C) und Prusseliese (D) sollen auf
+Tische verteilt werden. Ein Knoten steht für einen Gast. Eine Kante
+markiert zwei Personen, die nach den Spielregeln des Beispiels an
+verschiedenen Tischen sitzen sollen. Im Farbwörterbuch sind die
+Tischnummern die Farben. Sie beginnen bei 0. Die Validierung prüft
+zuerst, ob die Schlüssel des Wörterbuchs genau den Knoten entsprechen.
+Jede Kante muss zwei unterschiedliche Farben verbinden. Die Anzahl
+der verwendeten Farben ergibt sich aus der Anzahl verschiedener Werte
+im Wörterbuch \cite{kurs}.
+
+\paragraph{Schnittstellenvertrag}
+\texttt{greedy\_coloring()} erwartet einen ungerichteten Graphen.
+Eine übergebene Reihenfolge muss jeden Knoten genau einmal
+enthalten. Ohne Reihenfolge nutzt die Funktion die Reihenfolge
+des Graphen. Das Ergebnis ist ein vollständiges Farbwörterbuch.
+
+Greedy verarbeitet die Knoten in einer festgelegten Reihenfolge.
+Aus den bereits gefärbten Nachbarn des aktuellen Knotens bildet
+der Algorithmus eine Menge gesperrter Farben. Doppelte Werte
+fallen dabei zusammen. Ab 0 sucht er die erste freie Farbe.
+Ungefärbte Nachbarn werden später geprüft.
+
+\paragraph{Invariante und Aufwand}
+Nach jedem Schritt sind alle Kanten zwischen den bisher gefärbten
+Knoten gültig. Für jede neu zu prüfende Kante liegt die Farbe des
+bereits gefärbten Endpunkts in der Sperrmenge. Bei fester
+Reihenfolge kostet Greedy im Kostenmodell \(O(n+m)\) Zeit.
+Pro Knoten prüft das Verfahren seine Nachbarn und höchstens
+einen Farbkandidaten mehr, als Farben gesperrt sind.
+
+Beim Pfad A--B--C--D ergibt die Reihenfolge A, B, C, D die
+Farben 0, 1, 0, 1. In der Reihenfolge A, D, B, C bekommen
+A und D zuerst 0, anschließend bekommt B die Farbe 1. Für C
+sind damit 0 und 1 gesperrt. Es bekommt 2. Beide Ergebnisse sind
+gültig und die erste Reihenfolge spart eine Farbe.
+Welsh-Powell ist eine mögliche Heuristik und bearbeitet zuerst
+Knoten mit vielen Nachbarn. Gleichstände löst die Kursvariante
+in der Knotenreihenfolge des Graphen.
+
+\subsection*{Zweifärbbarkeit gezielt mit BFS prüfen}
+
+Für den Zweifarben-Test gibt man einem Startknoten Farbe 0 und
+trägt ihn in eine Warteschlange ein. Jeder neu gefundene Nachbar
+erhält vor dem Einreihen die Gegenfarbe. Sein Farbeintrag
+markiert damit zugleich die Entdeckung. Verbindet eine Kante
+zwei Knoten mit gleichem Farbcode, liefert die Kursfunktion
+\texttt{False}. Nach einer abgeschlossenen Suche beginnt sie bei
+einem ungefärbten Knoten neu. Das erfasst alle Komponenten und
+isolierten Knoten.
+
+Ein Ausschnitt aus dem Kursbeispiel zeigt einen Konflikt. Kling (A)
+sitzt an Tisch 0. Seine Nachbarn Donner-Karlsson (B) und Blom (C)
+bekommen Tisch 1. Bei der Verarbeitung von B entdeckt die Suche
+die Kante zu C. Diese beiden Gäste sollen getrennt sitzen.
+Mit den BFS-Vorgängern kann man zusätzlich
+nachvollziehen, woher die Farbzuweisungen stammen. Im Beispiel
+führen beide Vorgänger zu A. Die optionale Aufgabe verwendet
+diese Information, um einen konkreten ungeraden Kreis
+zurückzugeben \cite{bipartite}.
+
+\paragraph{Algorithmische Einordnung}
+Die Farbe eines neu entdeckten Nachbarn ist im Zweifarben-Test
+durch die Farbe seines Vorgängers festgelegt. Eine Kante mit zwei
+gleichen Farben schließt eine gültige Zweifärbung der Komponente
+aus. Der Test liefert eine Entscheidung in \(O(n+m)\) Zeit mit
+\(O(n)\) Zusatzspeicher \cite{bipartite}.
+
+\paragraph{Kontrollfrage}
+Wann genügt Greedy für einen Zweifarben-Test? Ein Ergebnis mit
+höchstens zwei Farben beantwortet die Frage mit Ja. Greedy mit
+drei Farben lässt sie offen, wie der Pfad A--B--C--D zeigt.
+
+\section{Implementierungen prüfen und vergleichen}
+
+\subsection*{Referenzfälle und erwartete Ergebnisse}
+
+Ein Testfall braucht eine vollständig angegebene Eingabe und ein
+unabhängig bestimmtes Soll-Ergebnis. Die Beispiele aus dem Kurs
+liefern folgende kleine Referenzfälle. Teste bei mehreren gültigen
+Lösungen jeweils die zugesicherte Eigenschaft.
+
+\begin{center}
+  \small
+  \renewcommand{\arraystretch}{1.2}
+  \begin{tabular}{@{}p{.37\linewidth}p{.55\linewidth}@{}}
+    \toprule
+    Eingabe & Erwartete Beobachtung \\
+    \midrule
+    Bullerbü-Ausschnitt, Start Mittelhof &
+      BFS gibt für den Kaufladen Abstand 2 und die Schule als Vorgänger zurück. \\
+    Katthult, Gibberyd und Kirche, ungerichtet &
+      Kruskal verbindet drei Orte mit zwei Kanten und Gesamtgewicht 5. \\
+    Gerichteter Testgraph aus Abschnitt~\ref{sec:wege} &
+      Dijkstra meldet die negative Kante. Bellman-Ford gibt für X den Abstand 1 aus. \\
+    Pippis erster Gartenplan &
+      Der Eulerzug-Test ist wahr, der Eulerkreis-Test ist falsch. \\
+    Pippis Sitzordnung als Pfad &
+      Beide Reihenfolgen ergeben gültige Färbungen. Je nach Reihenfolge sind es zwei oder drei Tische. \\
+    \bottomrule
+  \end{tabular}
+\end{center}
+
+\subsection*{Kleiner Versuch zum Laufzeitvergleich}
+
+Vergleiche BFS und Dijkstra auf zusammenhängenden Gittern mit
+Kantengewicht 1. Wähle mehrere Gittergrößen und halte für jede
+Größe \(n\), \(m\), den Startknoten und die Python-Version fest.
+Berechne zuerst die Ergebnisse beider Verfahren und vergleiche
+die Distanzwörterbücher. Miss dann nur die Funktionsaufrufe und
+führe die Läufe pro Größe mehrfach aus. Gib Median und
+Wiederholungszahl an. Variation in der Nachbarreihenfolge kann
+die Vorgänger bei gleich langen Routen ändern. Der Distanzvergleich
+bleibt als Prüfkriterium gültig. Die Messreihe illustriert das
+Verhalten auf dieser Eingabefamilie. Die asymptotischen Schranken
+folgen aus den gezählten Operationen der jeweiligen Algorithmen.
+
+\renewcommand{\refname}{Literatur und Kursmaterial}
+\begin{thebibliography}{9}
+\addcontentsline{toc}{section}{Literatur und Kursmaterial}
+
+\bibitem{erickson2019}
+Jeff Erickson.
+\emph{Algorithms}.
+1. Auflage, 2019. Kapitel 2 und 5--8.
+\href{https://jeffe.web.engr.illinois.edu/teaching/algorithms/}{Frei zugängliche Ausgabe}.
+
+\bibitem{kruskal1956}
+Joseph B. Kruskal, Jr.
+\enquote{On the Shortest Spanning Subtree of a Graph and the Traveling Salesman Problem}.
+\emph{Proceedings of the American Mathematical Society}
+7(1), S. 48--50, 1956.
+\href{https://doi.org/10.1090/S0002-9939-1956-0078686-7}{DOI 10.1090/S0002-9939-1956-0078686-7}.
+
+\bibitem{eulerpath}
+Robert Sedgewick, Kevin Wayne und Nate Liu.
+\texttt{EulerianPath.java}. Begleitcode zu \emph{Algorithms},
+4. Auflage, Abschnitt 4.1.
+\href{https://algs4.cs.princeton.edu/41graph/EulerianPath.java.html}{Kommentierte Implementierung}.
+
+\bibitem{bipartite}
+Robert Sedgewick und Kevin Wayne.
+\texttt{BipartiteX.java}. Begleitcode zu \emph{Algorithms},
+4. Auflage, Abschnitt 4.1.
+\href{https://algs4.cs.princeton.edu/code/edu/princeton/cs/algs4/BipartiteX.java.html}{Kommentierte Implementierung}.
+
+\bibitem{pythoncontainers}
+Python Software Foundation. Python-3-Dokumentation.
+\href{https://docs.python.org/3/library/collections.html#collections.deque}{\texttt{collections.deque}}.
+
+\bibitem{pythonheap}
+Python Software Foundation. Python-3-Dokumentation.
+\href{https://docs.python.org/3/library/heapq.html#priority-queue-implementation-notes}{\texttt{heapq}, Hinweise zur Prioritätswarteschlange}.
+
+\bibitem{kurs}
+Aka Kunterbunt. \emph{Graphentheorie-Kurs}.
+Kursdokumentation \texttt{docs/graph.md}, Arbeitsaufträge,
+Theorietexte und Python-Referenzimplementierungen in \texttt{exercises/}.
+
+\end{thebibliography}
+
+\end{document}

@@ -1,0 +1,1044 @@
+\documentclass[aspectratio=169,12pt]{beamer}
+\usetheme{Berlin}
+
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage{lmodern}
+\fi
+\usepackage[ngerman]{babel}
+\usepackage[autostyle=true]{csquotes}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta}
+
+\definecolor{navy}{HTML}{233B62}
+\definecolor{teal}{HTML}{006C68}
+\definecolor{slate}{HTML}{526078}
+\definecolor{rust}{HTML}{A54422}
+\setbeamercolor{structure}{fg=navy}
+\setbeamercolor{alerted text}{fg=teal}
+\setbeamercolor{frametitle}{fg=white,bg=navy}
+\setbeamercolor{palette primary}{fg=white,bg=navy}
+\setbeamercolor{palette secondary}{fg=white,bg=navy!86!black}
+\setbeamercolor{palette tertiary}{fg=white,bg=navy!72!black}
+\setbeamercolor{local footer}{fg=slate,bg=navy!6!white}
+\setbeamertemplate{navigation symbols}{}
+\setbeamertemplate{footline}{%
+  \begin{beamercolorbox}[wd=\paperwidth,ht=2.7ex,dp=1.1ex,leftskip=1em,rightskip=1em]{local footer}%
+    \insertshorttitle\hfill\insertframenumber{} / \inserttotalframenumber
+  \end{beamercolorbox}%
+}
+
+\tikzset{
+  vertex/.style={circle,draw=navy,fill=navy!6,minimum size=9mm,inner sep=0pt},
+  selected vertex/.style={vertex,draw=teal,fill=teal!14},
+  warm vertex/.style={vertex,draw=rust,fill=rust!14},
+  edge/.style={draw=slate,semithick},
+  chosen/.style={draw=teal,very thick},
+  skip edge/.style={draw=rust,very thick,dashed},
+  arc/.style={edge,-{Stealth[length=2.4mm]}},
+}
+\newcommand{\figurecaption}[1]{\par\medskip{\small\color{slate}#1\par}}
+\newcommand{\stepvalue}[2]{\uncover<#1->{\alert<#1>{#2}}}
+\newcommand<>{\currentvertex}[1]{%
+  \draw#2[overlay,chosen] (#1.center) circle[radius=5.6mm];%
+}
+\newenvironment{pseudocode}{%
+  \small
+  \begin{tabbing}
+    \hspace{1.4em}\=\hspace{1.4em}\=\hspace{1.4em}\=\hspace{1.4em}\=\kill
+}{\end{tabbing}}
+\newcommand{\lettergraph}{%
+  \node[vertex] (a) at (0,0) {A};
+  \node[vertex] (b) at (2.1,0) {B};
+  \node[vertex] (c) at (4.2,0) {C};
+  \node[vertex] (d) at (4.2,-1.3) {D};
+  \draw[arc] (a) -- (b);
+  \draw[arc] (b) -- (c);
+}
+\newcommand{\searchnodes}{%
+  \node[vertex] (a) at (0,0) {A};
+  \node[vertex] (b) at (2.1,1) {B};
+  \node[vertex] (c) at (2.1,-1) {C};
+  \node[vertex] (d) at (4.2,1) {D};
+}
+\newcommand{\weightednodes}{%
+  \node[vertex] (a) at (0,0) {A};
+  \node[vertex] (b) at (2.2,1.5) {B};
+  \node[vertex] (c) at (4.4,0) {C};
+}
+\newcommand{\hamiltonnodes}{%
+  \node[vertex] (a) at (0,1.8) {A};
+  \node[vertex] (b) at (2.2,1.8) {B};
+  \node[vertex] (c) at (2.2,0) {C};
+  \node[vertex] (d) at (0,0) {D};
+  \draw[edge] (a) -- (b) -- (c) -- (d) -- (a) -- (c);
+}
+
+\title[Graphalgorithmen]{Graphalgorithmen}
+\subtitle{Datenstrukturen und Algorithmen\\mit Beispielen aus Astrid Lindgrens Welt}
+\institute{Graphentheorie-Kurs der Aka Kunterbunt}
+\date{}
+
+\begin{document}
+
+\begin{frame}[plain]
+  \titlepage
+\end{frame}
+
+\begin{frame}{Die sechs Einheiten}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \tableofcontents[hideallsubsections,sections={1-3}]
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \tableofcontents[hideallsubsections,sections={4-6}]
+    \end{column}
+  \end{columns}
+\end{frame}
+
+\section[Graphen]{Graphen modellieren}
+\subsection{Repräsentation}
+
+\begin{frame}{Briefpost in Bullerbü als Graph}
+  \centering
+  \begin{tikzpicture}
+    \lettergraph
+  \end{tikzpicture}
+
+  \medskip
+  \begin{tabular}{@{}llll@{}}
+    \toprule
+    A & B & C & D \\
+    \midrule
+    Lisa & Inga & Britta & Bosse \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Jeder Pfeil führt vom Absender zum Empfänger. Bosse ist in diesem Ausschnitt isoliert.}
+\end{frame}
+
+\begin{frame}{Eine Adjazenzliste aus Kanten aufbauen}
+  \begin{pseudocode}
+    \textbf{für jeden} Knoten \(u\) \\
+    \> \(N[u] \gets\) leeres Wörterbuch \\
+    \textbf{für jede} Kante \((u,v,w)\) \\
+    \> \(N[u][v] \gets w\) \\
+    \> \textbf{wenn} der Graph ungerichtet ist: \(N[v][u] \gets w\) \\
+    \textbf{gib} \(N\) zurück
+  \end{pseudocode}
+  \figurecaption{Die erste Schleife legt auch Einträge für isolierte Knoten an.}
+\end{frame}
+
+\begin{frame}{Bullerbüs Briefnetz wächst Kante für Kante}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.50\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \lettergraph
+        \draw<2->[overlay,arc,chosen] (a) -- (b);
+        \draw<3->[overlay,arc,chosen] (b) -- (c);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.46\textwidth}
+      \centering
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}cl@{}}
+        \toprule
+        Knoten & Nachbarn mit Gewicht \\
+        \midrule
+        A & \alert<2>{\texttt{\alt<2->{\{B: 4\}}{\{\}}}} \\
+        B & \alert<3>{\texttt{\alt<3->{\{C: 2\}}{\{\}}}} \\
+        C & \texttt{\{\}} \\
+        D & \texttt{\{\}} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{\alt<1>{Vier Knoten, vier leere Wörterbücher.}{%
+    \alt<2>{Lisa (A) schreibt an Inga (B).}{Inga (B) schreibt an Britta (C).}}}
+\end{frame}
+
+\begin{frame}{Adjazenzmatrix}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \lettergraph
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.49\textwidth}
+      \centering
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}lcccc@{}}
+        \toprule
+        & \multicolumn{4}{c}{Empfänger} \\
+        \cmidrule(l){2-5}
+        Absender & A & B & C & D \\
+        \midrule
+        A & 0 & \textcolor{teal}{\textbf{1}} & 0 & 0 \\
+        B & 0 & 0 & \textcolor{teal}{\textbf{1}} & 0 \\
+        C & 0 & 0 & 0 & 0 \\
+        D & 0 & 0 & 0 & 0 \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{Eine 1 markiert eine Kante von der Zeile zur Spalte.}
+\end{frame}
+
+\begin{frame}{Das Briefnetz in der Kursbibliothek}
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Methodenaufruf & Rückgabe \\
+    \midrule
+    \texttt{neighbors("Lisa")} & \texttt{["Inga"]} \\
+    \texttt{weight("Lisa", "Inga")} & \texttt{4} \\
+    \texttt{has\_edge("Inga", "Lisa")} & \texttt{False} \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Der Gegenbrief von Inga an Lisa wäre eine eigene Kante.}
+\end{frame}
+
+\begin{frame}{Speicher und Nachbarzugriff}
+  \centering
+  \renewcommand{\arraystretch}{1.5}
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    & Adjazenzliste (\texttt{dict}) & Adjazenzmatrix \\
+    \midrule
+    Speicher & Knoten und Kanten & jedes Knotenpaar \\
+    Nachbarn lesen & gespeicherte Nachbarn & ganze Zeile \\
+    Einzelne Kante prüfen & Wörterbuchzugriff & direkter Zellzugriff \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Bei wenigen Kanten braucht die Adjazenzliste weniger Speicher.}
+\end{frame}
+
+\section[Suche]{Breiten- und Tiefensuche}
+\subsection{Traversal}
+
+\begin{frame}{Warteschlange und Stapel}
+  \centering
+  \renewcommand{\arraystretch}{1.4}
+  \begin{tabular}{@{}lcl@{}}
+    \toprule
+    Datenstruktur & Nächster Eintrag & Python \\
+    \midrule
+    Warteschlange & \texttt{[\textcolor{teal}{B}, C, D]} & \texttt{deque.popleft()} \\
+    Stapel & \texttt{[B, C, \textcolor{teal}{D}]} & \texttt{list.pop()} \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Bei BFS kommt der älteste Eintrag zuerst, bei DFS der jüngste.}
+\end{frame}
+
+\begin{frame}{Breitensuche im Pseudocode}
+  \begin{pseudocode}
+    \(Q \gets\) Warteschlange mit \(s\) \\
+    \(d,p \gets\) zwei leere Wörterbücher \\
+    \(d[s] \gets 0\), \(p[s] \gets\) kein Vorgänger \\
+    \textbf{solange} \(Q\) Einträge enthält \\
+    \> \(u \gets\) ältesten Eintrag aus \(Q\) entnehmen \\
+    \> \textbf{für jeden} Nachbarn \(v\) von \(u\) ohne Distanz in \(d\) \\
+    \> \> \(d[v] \gets d[u]+1\), \(p[v] \gets u\) \\
+    \> \> \(v\) hinten in \(Q\) einreihen \\
+    \textbf{gib} \(d,p\) zurück
+  \end{pseudocode}
+  \figurecaption{Der Eintrag in \(d\) markiert die Entdeckung sofort.}
+\end{frame}
+
+\begin{frame}{BFS auf den Wegen von Bullerbü}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.53\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \searchnodes
+        \draw[edge] (a) -- (b) -- (d) (a) -- (c);
+        \draw<2->[overlay,chosen] (a) -- (b) (a) -- (c);
+        \draw<3->[overlay,chosen] (b) -- (d);
+        \currentvertex<2>{a}
+        \currentvertex<3>{b}
+        \currentvertex<4>{c}
+        \currentvertex<5>{d}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.42\textwidth}
+      \small
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        Bearbeitet & Warteschlange \\
+        \midrule
+        Startzustand & \texttt{[A]} \\
+        \stepvalue{2}{A} & \stepvalue{2}{\texttt{[B, C]}} \\
+        \stepvalue{3}{B} & \stepvalue{3}{\texttt{[C, D]}} \\
+        \stepvalue{4}{C} & \stepvalue{4}{\texttt{[D]}} \\
+        \stepvalue{5}{D} & \stepvalue{5}{\texttt{[]}} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{A Mittelhof, B Schule, C Südhof, D Kaufladen.\par
+    \only<1>{\(d[A]=0\), A hat keinen Vorgänger.}%
+    \only<2>{\(d[B]=d[C]=1\), Vorgänger beider Knoten ist A.}%
+    \only<3>{\(d[D]=2\), Vorgänger von D ist B.}%
+    \only<4>{C findet keinen neuen Nachbarn.}%
+    \only<5>{D findet keinen neuen Nachbarn. Die Warteschlange ist leer.}}
+\end{frame}
+
+\begin{frame}{BFS rekonstruiert den kürzesten Weg}
+  \centering
+  \begin{tikzpicture}
+    \node[vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (2.8,0) {B};
+    \node[selected vertex] (d) at (5.6,0) {D};
+    \draw[arc] (d) -- (b);
+    \draw[arc] (b) -- (a);
+    \draw<2->[overlay,arc,chosen] (d) -- (b);
+    \draw<3->[overlay,arc,chosen] (b) -- (a);
+  \end{tikzpicture}
+
+  \bigskip
+  \texttt{Rückwärts: [D\uncover<2->{, B}\uncover<3->{, A}]}\par
+  \uncover<4->{\textbf{Mittelhof, Schule, Kaufladen}\quad 2 Kanten}
+  \figurecaption{Vom Kaufladen den Vorgängern folgen, dann die Liste umdrehen.}
+\end{frame}
+
+\begin{frame}{Tiefensuche mit einem Stapel im Pseudocode}
+  \begin{pseudocode}
+    \(S \gets\) Stapel mit \(s\), besucht \(\gets \varnothing\), Folge \(\gets []\) \\
+    \textbf{solange} \(S\) Einträge enthält \\
+    \> \(u \gets\) obersten Eintrag aus \(S\) entnehmen \\
+    \> \textbf{wenn} \(u\) schon besucht ist: \textbf{weiter} \\
+    \> \(u\) als besucht markieren und an Folge anhängen \\
+    \> \textbf{für jeden} unbesuchten Nachbarn \(v\) von \(u\) \\
+    \> \> \(v\) auf \(S\) legen \\
+    \textbf{gib} Folge zurück
+  \end{pseudocode}
+\end{frame}
+
+\begin{frame}{DFS verfolgt den Zweig über die Schule}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.53\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \searchnodes
+        \draw[edge] (a) -- (b) -- (d) (a) -- (c);
+        \draw<3->[overlay,chosen] (a) -- (b);
+        \draw<4->[overlay,chosen] (b) -- (d);
+        \draw<5->[overlay,chosen] (a) -- (c);
+        \currentvertex<2>{a}
+        \currentvertex<3>{b}
+        \currentvertex<4>{d}
+        \currentvertex<5>{c}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.43\textwidth}
+      \centering
+      \small
+      \renewcommand{\arraystretch}{1.2}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        Bearbeitet & Stapel danach \\
+        \midrule
+        Startzustand & \texttt{[A]} \\
+        \stepvalue{2}{A} & \stepvalue{2}{\texttt{[C, B]}} \\
+        \stepvalue{3}{B} & \stepvalue{3}{\texttt{[C, D]}} \\
+        \stepvalue{4}{D} & \stepvalue{4}{\texttt{[C]}} \\
+        \stepvalue{5}{C} & \stepvalue{5}{\texttt{[]}} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{A legt C vor B ab. Der Stapel entnimmt am rechten Ende.}
+\end{frame}
+
+\begin{frame}{Jeder neue Start findet eine Komponente}
+  \centering
+  \begin{tikzpicture}
+    \node[vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (1.4,0) {B};
+    \node[vertex] (c) at (2.8,0) {C};
+    \node[vertex] (d) at (5.1,0) {D};
+    \node[vertex] (e) at (6.5,0) {E};
+    \node[vertex] (f) at (8.8,0) {F};
+    \draw[edge] (a) -- (b) -- (c) (d) -- (e);
+    \draw<2->[overlay,chosen] (a) -- (b) -- (c);
+    \draw<3->[overlay,chosen] (d) -- (e);
+    \currentvertex<2>{a}
+    \currentvertex<3>{d}
+    \currentvertex<4>{f}
+  \end{tikzpicture}
+  \begin{pseudocode}
+    \textbf{für jeden} noch unbesuchten Knoten \(s\) \\
+    \> \(C \gets\) DFS ab \(s\) mit gemeinsamer Besuchsmenge \\
+    \> \(C\) der Sammlung der Komponenten hinzufügen
+  \end{pseudocode}
+  \figurecaption{\stepvalue{2}{\(\{A,B,C\}\)}\quad
+    \stepvalue{3}{\(\{D,E\}\)}\quad\stepvalue{4}{\(\{F\}\)}}
+\end{frame}
+
+\begin{frame}{Kreissuche merkt sich den aktiven Pfad}
+  \begin{pseudocode}
+    \textbf{für jeden} unentdeckten Start \(s\) \\
+    \> \(s\) aktiv markieren und mit einem Nachbarzeiger ablegen \\
+    \> \textbf{solange} der Rahmenstapel Einträge enthält \\
+    \> \> \textbf{wenn} alle Nachbarn geprüft sind \\
+    \> \> \> Rahmen entfernen, Knoten abschließen und \textbf{weiter} \\
+    \> \> \(v \gets\) nächster Nachbar des obersten Rahmens \\
+    \> \> \textbf{wenn} ungerichtet und \(v\) Vorgänger ist: \textbf{weiter} \\
+    \> \> \textbf{wenn} \(v\) aktiv ist: \textbf{gib} wahr zurück \\
+    \> \> \textbf{wenn} \(v\) unentdeckt ist: \(v\) aktiv markieren und Rahmen ablegen \\
+    \textbf{gib} falsch zurück
+  \end{pseudocode}
+\end{frame}
+
+\begin{frame}{DFS erkennt Rückkanten zum aktiven Pfad}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \node[vertex] (a) at (0,0) {A};
+        \node[vertex] (b) at (1.4,1.35) {B};
+        \node[vertex] (c) at (2.8,0) {C};
+        \draw[arc] (a) -- (b);
+        \draw[arc] (b) -- (c);
+        \draw[arc] (c) -- (a);
+        \currentvertex<1->{a}
+        \currentvertex<2->{b}
+        \currentvertex<3->{c}
+        \draw<2->[overlay,arc,chosen] (a) -- (b);
+        \draw<3->[overlay,arc,chosen] (b) -- (c);
+        \draw<4->[overlay,arc,skip edge] (c) -- (a);
+      \end{tikzpicture}
+      \figurecaption{\uncover<4->{A ist noch aktiv. C nach A schließt den Kreis.}}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \node[vertex] (a) at (0,0) {A};
+        \node[vertex] (b) at (1.4,1.35) {B};
+        \node[vertex] (c) at (2.8,0) {C};
+        \draw[arc] (a) -- (b);
+        \draw[arc] (a) -- (c);
+        \draw[arc] (c) -- (b);
+        \currentvertex<1->{a}
+        \currentvertex<2>{b}
+        \currentvertex<3->{c}
+        \draw<2>[overlay,arc,chosen] (a) -- (b);
+        \draw<3->[overlay,arc,chosen] (a) -- (c);
+        \draw<4->[overlay,arc,dashed] (c) -- (b);
+      \end{tikzpicture}
+      \figurecaption{\uncover<4->{B ist bereits abgeschlossen. DFS kann weiterlaufen.}}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{Ringe zeigen die aktiven Knoten.}
+\end{frame}
+
+\section[Kruskal]{Spannbäume und Kruskal}
+\subsection{Disjunkte Mengen}
+
+\begin{frame}{Ein Wegenetz rund um Katthult}
+  \centering
+  \begin{tikzpicture}
+    \weightednodes
+    \draw[edge] (a) -- (b) -- (c) -- (a);
+  \end{tikzpicture}
+  \figurecaption{A Katthult, B Gibberyd, C Kirche.\par
+    Welche Wege verbinden alle drei Orte mit der kleinsten Summe an Gehminuten?}
+\end{frame}
+
+\begin{frame}{Kruskal sortiert zuerst die Kanten}
+  \centering
+  \renewcommand{\arraystretch}{1.3}
+  \begin{tabular}{@{}lcr@{}}
+    \toprule
+    Kante & Verbindung & Minuten \\
+    \midrule
+    A--B & Katthult -- Gibberyd & 2 \\
+    B--C & Gibberyd -- Kirche & 3 \\
+    A--C & Katthult -- Kirche & 7 \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Zu Beginn sind Katthult, Gibberyd und die Kirche jeweils eigene Komponenten.}
+\end{frame}
+
+\begin{frame}{Kruskal im Pseudocode}
+  \begin{pseudocode}
+    \(U \gets\) Union-Find mit einer Menge pro Knoten \\
+    \(F \gets []\) \\
+    \textbf{für jede} Kante \(e=(u,v,w)\) in aufsteigender Gewichtsreihenfolge \\
+    \> \textbf{wenn} \(U.\operatorname{union}(u,v)\) zwei Mengen vereinigt \\
+    \> \> \(e\) an \(F\) anhängen \\
+    \textbf{gib} \(F\) zurück
+  \end{pseudocode}
+  \figurecaption{Eine erfolglose Vereinigung zeigt an, dass die Kante einen Kreis schließen würde.}
+\end{frame}
+
+\begin{frame}{Nur Kanten zwischen Komponenten übernehmen}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.47\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \weightednodes
+        \draw[edge] (a) -- (b) -- (c) -- (a);
+        \draw<2->[overlay,chosen] (a) -- (b);
+        \draw<3->[overlay,chosen] (b) -- (c);
+        \draw<4->[overlay,skip edge] (a) -- (c);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.49\textwidth}
+      \centering
+      \small
+      \renewcommand{\arraystretch}{1.25}
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        Kante & Aktion & Komponenten \\
+        \midrule
+        Start & & A, B, C \\
+        \stepvalue{2}{A--B} & \stepvalue{2}{übernehmen} & \stepvalue{2}{AB, C} \\
+        \stepvalue{3}{B--C} & \stepvalue{3}{übernehmen} & \stepvalue{3}{ABC} \\
+        \stepvalue{4}{A--C} & \stepvalue{4}{überspringen} & \stepvalue{4}{ABC} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{\uncover<4->{Über Gibberyd sind Katthult und die Kirche bereits verbunden.}}
+\end{frame}
+
+\begin{frame}{Die Operationen von Union-Find im Pseudocode}
+  \begin{pseudocode}
+    \texttt{Find}\((u)\) \\
+    \> \(r \gets\) Wurzel, erreicht über die Elternzeiger ab \(u\) \\
+    \> Zeiger auf dem durchlaufenen Pfad direkt auf \(r\) setzen \\
+    \> \textbf{gib} \(r\) zurück \\[.5em]
+    \texttt{Union}\((u,v)\) \\
+    \> \(a \gets \operatorname{Find}(u)\), \(b \gets \operatorname{Find}(v)\) \\
+    \> \textbf{wenn} \(a=b\): \textbf{gib} falsch zurück \\
+    \> \textbf{wenn} \(\text{Größe}[a]<\text{Größe}[b]\): \(a,b\) tauschen \\
+    \> \(\text{Eltern}[b] \gets a\), \(\text{Größe}[a] \gets \text{Größe}[a]+\text{Größe}[b]\) \\
+    \> \textbf{gib} wahr zurück
+  \end{pseudocode}
+\end{frame}
+
+\begin{frame}{Union-Find sucht die Wurzel}
+  \centering
+  \begin{tikzpicture}
+    \node[selected vertex] (a) at (0,1.5) {A};
+    \node[vertex] (b) at (0,0) {B};
+    \node[vertex] (c) at (0,-1.5) {C};
+    \draw[arc,chosen] (c) -- (b);
+    \draw[arc,chosen] (b) -- (a);
+
+    \node[selected vertex] (aa) at (6,1.5) {A};
+    \node[vertex] (bb) at (5.2,-.8) {B};
+    \node[vertex] (cc) at (6.8,-.8) {C};
+    \draw<2->[arc] (bb) -- (aa);
+    \draw<2->[arc,chosen] (cc) -- (aa);
+  \end{tikzpicture}
+  \figurecaption{Ausschnitt eines Union-Find-Baums: \texttt{find(C)} folgt den Zeigern über B nach A.\par
+    \uncover<2->{Die Pfadkompression setzt den Elternzeiger von C direkt auf A.}}
+\end{frame}
+
+\begin{frame}{Union-Find hängt die kleinere Menge um}
+  \centering
+  \begin{tikzpicture}
+    \node[selected vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (-1,-1.5) {B};
+    \node[vertex] (c) at (1,-1.5) {C};
+    \node[vertex] (d) at (3,0) {D};
+    \draw[arc] (b) -- (a);
+    \draw[arc] (c) -- (a);
+    \draw<2->[arc,chosen] (d) -- (a);
+  \end{tikzpicture}
+
+  \medskip
+  \texttt{union(C, D)}\quad\uncover<2->{\(\Longrightarrow\)\quad\texttt{True}}
+  \figurecaption{Die Wurzeln sind A (Größe 3) und D (Größe 1).\par
+    \uncover<2->{D wird Kind von A. Die neue Menge hat Größe 4.}}
+\end{frame}
+
+\begin{frame}{Mehrere Komponenten ergeben einen Spannwald}
+  \centering
+  \begin{tikzpicture}
+    \node[vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (1.6,1) {B};
+    \node[vertex] (c) at (3.2,0) {C};
+    \node[vertex] (d) at (5.1,0) {D};
+    \node[vertex] (e) at (6.7,0) {E};
+    \node[vertex] at (8.5,0) {F};
+    \draw[chosen] (a) -- (b) -- (c);
+    \draw[edge,dashed] (a) -- (c);
+    \draw[chosen] (d) -- (e);
+  \end{tikzpicture}
+  \figurecaption{Je ein Baum pro Komponente. Vimmerby (F) bleibt als einzelner Knoten erhalten.}
+\end{frame}
+
+\section[Wegkosten]{Kürzeste Wege}
+\subsection{Relaxation und Prioritäten}
+
+\begin{frame}{Michels kürzester Weg zur Kirche}
+  \centering
+  \begin{tikzpicture}
+    \weightednodes
+    \draw[arc,chosen] (a) -- (b);
+    \draw[arc,chosen] (b) -- (c);
+    \draw[arc] (a) -- (c);
+  \end{tikzpicture}
+
+  \medskip
+  \begin{tabular}{@{}lr@{}}
+    \toprule
+    Route ab Katthult (A) & Minuten \\
+    \midrule
+    Direkt zur Kirche (C) & 7 \\
+    Über Gibberyd (B) & \textcolor{teal}{\textbf{2 + 3 = 5}} \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Die Wege haben hier jeweils eine feste Richtung.}
+\end{frame}
+
+\begin{frame}{Relaxation aktualisiert Kosten und Vorgänger}
+  \begin{pseudocode}
+    \texttt{Relaxiere}\((u,v,w)\) \\
+    \> \(k \gets d[u]+w\) \\
+    \> \textbf{wenn} \(k<d[v]\) \\
+    \> \> \(d[v] \gets k\), \(p[v] \gets u\) \\
+    \> \> \textbf{gib} wahr zurück \\
+    \> \textbf{gib} falsch zurück
+  \end{pseudocode}
+  \figurecaption{Über Gibberyd fällt \(d[C]\) von 7 auf 5. Der Vorgänger \(p[C]\) wechselt von A zu B.}
+\end{frame}
+
+\begin{frame}{Der Min-Heap liefert die kleinste Distanz}
+  \centering
+  \begin{tabular}{@{}ll@{}}
+    \toprule
+    Heap-Einträge & \texttt{\textcolor{teal}{(2, 1, B)}, (7, 2, C)} \\
+    \midrule
+    \texttt{heappop()} liefert & \texttt{(2, 1, B)} \\
+    \bottomrule
+  \end{tabular}
+
+  \bigskip
+  \texttt{(Distanz, Zähler, Knoten)}
+  \figurecaption{Bei gleicher Distanz entscheidet der Zähler.}
+\end{frame}
+
+\begin{frame}{Dijkstra im Pseudocode}
+  \begin{pseudocode}
+    \(d[s] \gets 0\), alle übrigen Distanzen \(\gets \infty\), \(p \gets\) leer \\
+    \(H \gets\) Min-Heap mit \((0,s)\), erledigt \(\gets \varnothing\) \\
+    \textbf{solange} \(H\) Einträge enthält \\
+    \> \((k,u) \gets\) kleinsten Eintrag aus \(H\) entnehmen \\
+    \> \textbf{wenn} \(u\) schon erledigt ist: \textbf{weiter} \\
+    \> \(u\) als erledigt markieren \\
+    \> \textbf{für jede} ausgehende Kante \((u,v,w)\) \\
+    \> \> \textbf{wenn} \texttt{Relaxiere}\((u,v,w)\) verbessert: \((d[v],v)\) in \(H\) einfügen \\
+    \textbf{gib} \(d,p\) zurück
+  \end{pseudocode}
+  \figurecaption{Voraussetzung: nichtnegative Gewichte. Heap-Einträge sind ohne Gleichstandszähler gezeigt.}
+\end{frame}
+
+\begin{frame}{Dijkstra findet Michels Weg zur Kirche}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.34\textwidth}
+      \centering
+      \begin{tikzpicture}[x=.85cm,y=.85cm]
+        \weightednodes
+        \draw[arc] (a) -- (b);
+        \draw[arc] (b) -- (c);
+        \draw[arc] (a) -- (c);
+        \draw<2->[overlay,arc,chosen] (a) -- (b);
+        \draw<2>[overlay,arc,chosen] (a) -- (c);
+        \draw<3->[overlay,arc,chosen] (b) -- (c);
+        \currentvertex<2>{a}
+        \currentvertex<3>{b}
+        \currentvertex<4>{c}
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.63\textwidth}
+      \centering
+      \footnotesize
+      \renewcommand{\arraystretch}{1.35}
+      \begin{tabular}{@{}lll@{}}
+        \toprule
+        Entnahme & Änderung & Heap danach \\
+        \midrule
+        Start & \(d[A]=0\) & \texttt{[(0,A)]} \\
+        \stepvalue{2}{\((0,A)\)} & \stepvalue{2}{\(d[B]=2,\ d[C]=7\)} & \stepvalue{2}{\texttt{[(2,B), (7,C)]}} \\
+        \stepvalue{3}{\((2,B)\)} & \stepvalue{3}{\(d[C]=5\)} & \stepvalue{3}{\texttt{[(5,C), (7,C)]}} \\
+        \stepvalue{4}{\((5,C)\)} & \stepvalue{4}{C abschließen} & \stepvalue{4}{\texttt{[(7,C)]}} \\
+        \stepvalue{5}{\((7,C)\)} & \stepvalue{5}{C überspringen} & \stepvalue{5}{\texttt{[]}} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{Die farbigen Kanten zeigen die aktuellen Vorgänger. Im Heap können mehrere Einträge für C liegen.}
+\end{frame}
+
+\begin{frame}{Bellman-Ford im Pseudocode}
+  \begin{pseudocode}
+    \(d[s] \gets 0\), alle übrigen Distanzen \(\gets \infty\), \(p \gets\) leer \\
+    \textbf{wiederhole} bis zu \(n-1\) mal \\
+    \> \textbf{wenn} eine Runde nichts verbessert: \textbf{gib} \(d,p\) zurück \\
+    \textbf{wenn} die Kontrollrunde etwas verbessert \\
+    \> erreichbaren negativen Zyklus melden \\
+    \textbf{sonst gib} \(d,p\) zurück
+  \end{pseudocode}
+  \figurecaption{Eine Runde ruft \texttt{Relaxiere} für alle Kanten ab erreichbaren Knoten auf.}
+\end{frame}
+
+\begin{frame}{Eine negative Kante verbessert den Weg in Runde 2}
+  \centering
+  \small
+  \renewcommand{\arraystretch}{1.25}
+  \begin{tabular}{@{}lrrl@{}}
+    \toprule
+    Durchlauf & \(d[X]\) & \(d[Y]\) & Beobachtung \\
+    \midrule
+    Start & \(\infty\) & \(\infty\) & \(d[S]=0\) \\
+    \stepvalue{2}{Runde 1} & \stepvalue{2}{2} & \stepvalue{2}{3} & \stepvalue{2}{S erreicht X und Y} \\
+    \stepvalue{3}{Runde 2} & \stepvalue{3}{1} & \stepvalue{3}{3} & \stepvalue{3}{Y verbessert X auf \(3-2=1\)} \\
+    \stepvalue{4}{Kontrolle} & \stepvalue{4}{1} & \stepvalue{4}{3} & \stepvalue{4}{keine Verbesserung} \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Kantenreihenfolge: Y nach X (\(-2\)), S nach X (2), S nach Y (3).}
+\end{frame}
+
+\begin{frame}{Ein Bonus lässt Michels Wegkosten weiter sinken}
+  \centering
+  \begin{tikzpicture}
+    \node[vertex] (s) at (0,0) {S};
+    \node[warm vertex] (a) at (2.1,0) {A};
+    \node[warm vertex] (b) at (4.8,0) {B};
+    \draw[arc] (s) -- (a);
+    \draw[arc] (a) to[bend left=22] (b);
+    \draw[arc] (b) to[bend left=22] (a);
+    \draw<4->[overlay,arc,skip edge] (a) to[bend left=22] (b);
+    \draw<4->[overlay,arc,skip edge] (b) to[bend left=22] (a);
+  \end{tikzpicture}
+
+  \medskip
+  \small
+  \begin{tabular}{@{}lrr@{}}
+    \toprule
+    Durchlauf & \(d[A]\) & \(d[B]\) \\
+    \midrule
+    Start & \(\infty\) & \(\infty\) \\
+    \stepvalue{2}{Runde 1} & \stepvalue{2}{\(-1\)} & \stepvalue{2}{\(-2\)} \\
+    \stepvalue{3}{Runde 2} & \stepvalue{3}{\(-3\)} & \stepvalue{3}{\(-4\)} \\
+    \stepvalue{4}{Kontrolle} & \stepvalue{4}{\(-5\)} & \stepvalue{4}{\(-6\)} \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Reihenfolge: S nach A (1), A nach B (\(-3\)), B nach A (1).\par
+    \uncover<4->{Die Kosten sinken in der Kontrollrunde weiter: negativer Zyklus.}}
+\end{frame}
+
+\section[Euler/Hamilton]{Euler- und Hamiltonprobleme}
+\subsection{Existenztest und Suche}
+
+\begin{frame}{Wege und Stationen bei der Villa Kunterbunt}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.48\textwidth}
+      \centering
+      \textbf{Jeden Gartenweg abgehen}\par\medskip
+      \begin{tikzpicture}
+        \node[vertex] (a) at (0,0) {A};
+        \node[vertex] (b) at (1.3,1.25) {B};
+        \node[vertex] (c) at (2.6,0) {C};
+        \node[vertex] (d) at (-1.25,0) {D};
+        \draw[chosen] (d) -- (a) -- (b) -- (c) -- (a);
+      \end{tikzpicture}
+      \figurecaption{Eulerzug D, A, B, C, A}
+    \end{column}
+    \begin{column}{.48\textwidth}
+      \centering
+      \textbf{Jede Station besuchen}\par\medskip
+      \begin{tikzpicture}
+        \hamiltonnodes
+        \draw[chosen] (a) -- (b) -- (c) -- (d) -- (a);
+      \end{tikzpicture}
+      \figurecaption{Hamiltonkreis A, B, C, D, A}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{A Veranda, B Baum, C Gartenhaus, D Tor.}
+\end{frame}
+
+\begin{frame}{Eulerzug und Eulerkreis im Pseudocode}
+  \begin{pseudocode}
+    \(K \gets\) Knoten mit mindestens einer Kante \\
+    \textbf{wenn} \(K\) leer ist: \textbf{gib} wahr zurück \\
+    \(R \gets\) von einem Knoten aus \(K\) per DFS erreichte Knoten \\
+    \textbf{wenn} ein Knoten aus \(K\) in \(R\) fehlt: \textbf{gib} falsch zurück \\
+    \(u \gets\) Anzahl der Knoten mit ungeradem Grad \\
+    \textbf{für einen Eulerkreis gib} \(u=0\) zurück \\
+    \textbf{für einen Eulerzug gib} \(u\in\{0,2\}\) zurück
+  \end{pseudocode}
+  \figurecaption{Eingabe: ungerichteter Graph. Ausgabe: Wahrheitswert.}
+\end{frame}
+
+\begin{frame}{Euler-Test beginnt bei einem Knoten mit Kante}
+  \centering
+  \begin{tikzpicture}
+    \node[vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (1.5,1.15) {B};
+    \node[vertex] (c) at (3,0) {C};
+    \node[vertex] (d) at (5.2,0) {D};
+    \node[vertex] (e) at (6.7,0) {E};
+    \node[vertex,dashed] (f) at (8.5,0) {F};
+    \draw[edge] (a) -- (b) -- (c) -- (a) (d) -- (e);
+    \currentvertex<2>{a}
+    \draw<2->[overlay,chosen] (a) -- (b) -- (c) -- (a);
+    \draw<3->[overlay,skip edge] (d) -- (e);
+  \end{tikzpicture}
+  \figurecaption{Knoten mit Kanten: A, B, C, D, E.\par
+    \stepvalue{2}{DFS ab A erreicht A, B, C.}\par
+    \stepvalue{3}{D und E fehlen: Beide Tests liefern falsch.}}
+\end{frame}
+
+\begin{frame}{Euler-Test zählt ungerade Grade}
+  \centering
+  \renewcommand{\arraystretch}{1.45}
+  \begin{tabular}{@{}c l l@{}}
+    \toprule
+    Knoten mit ungeradem Grad & Eulerzug & Eulerkreis \\
+    \midrule
+    0 & ja, geschlossen & ja \\
+    2 & ja, zwischen diesen Knoten & nein \\
+    mehr als 2 & nein & nein \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Im zusammenhängenden Gartenplan gelten die Grade A: 3, B: 2, C: 2, D: 1.\par
+    \stepvalue{2}{A und D haben ungeraden Grad. Ein Eulerzug führt zwischen diesen beiden Knoten.}}
+\end{frame}
+
+\begin{frame}{Hamiltonsuche speichert Pfadliste und Knotenmenge}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.43\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \hamiltonnodes
+        \draw[chosen] (a) -- (c);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.51\textwidth}
+      \renewcommand{\arraystretch}{1.3}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        Pfad & \texttt{[A, C]} \\
+        Auf dem Pfad & \texttt{\{A, C\}} \\
+        Nächste Kandidaten & \texttt{B, D} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{Nur Nachbarn des letzten Knotens kommen für den nächsten Schritt infrage.}
+\end{frame}
+
+\begin{frame}{Hamiltonsuche im Pseudocode}
+  \begin{pseudocode}
+    \texttt{Erweitere}\((\text{Pfad},\text{aufPfad})\) \\
+    \> \(u \gets\) letzter Knoten des Pfads \\
+    \> \textbf{wenn} alle Knoten im Pfad liegen \\
+    \> \> \textbf{gib} zurück, ob die Kante von \(u\) nach \(s\) existiert \\
+    \> \textbf{für jeden} Nachbarn \(v\) von \(u\), der nicht in aufPfad liegt \\
+    \> \> \(v\) zu Pfad und aufPfad hinzufügen \\
+    \> \> \textbf{wenn} \texttt{Erweitere}\((\text{Pfad},\text{aufPfad})\) gelingt: \textbf{gib} wahr zurück \\
+    \> \> \(v\) aus Pfad und aufPfad entfernen \\
+    \> \textbf{gib} falsch zurück
+  \end{pseudocode}
+  \figurecaption{Bei weniger als drei Knoten gibt es keinen Kreis. Starte sonst mit \([s]\) und \(\{s\}\).
+    Hänge bei Erfolg \(s\) an den Pfad an.}
+\end{frame}
+
+\begin{frame}{Backtracking nimmt eine Sackgasse zurück}
+  \begin{columns}[c,onlytextwidth]
+    \begin{column}{.34\textwidth}
+      \centering
+      \begin{tikzpicture}
+        \hamiltonnodes
+        \currentvertex<1>{a}
+        \draw<2-4>[overlay,chosen] (a) -- (c);
+        \draw<2>[overlay,skip edge] (c) -- (b);
+        \draw<3>[overlay,skip edge] (c) -- (d);
+        \draw<5->[overlay,chosen] (a) -- (b);
+        \draw<6->[overlay,chosen] (b) -- (c);
+        \draw<7->[overlay,chosen] (c) -- (d);
+        \draw<8->[overlay,chosen] (d) -- (a);
+      \end{tikzpicture}
+    \end{column}
+    \begin{column}{.62\textwidth}
+      \centering
+      \footnotesize
+      \renewcommand{\arraystretch}{1.18}
+      \begin{tabular}{@{}ll@{}}
+        \toprule
+        Kandidatenpfad & Nächste Aktion \\
+        \midrule
+        \texttt{[A]} & C versuchen \\
+        \stepvalue{2}{\texttt{[A,C,B]}} & \stepvalue{2}{Sackgasse, B entfernen} \\
+        \stepvalue{3}{\texttt{[A,C,D]}} & \stepvalue{3}{Sackgasse, D entfernen} \\
+        \stepvalue{4}{\texttt{[A,C]}} & \stepvalue{4}{C entfernen} \\
+        \stepvalue{5}{\texttt{[A,B]}} & \stepvalue{5}{C anhängen} \\
+        \stepvalue{6}{\texttt{[A,B,C]}} & \stepvalue{6}{D anhängen} \\
+        \stepvalue{7}{\texttt{[A,B,C,D]}} & \stepvalue{7}{Rückkante D--A prüfen} \\
+        \stepvalue{8}{\texttt{[A,B,C,D,A]}} & \stepvalue{8}{Kreis zurückgeben} \\
+        \bottomrule
+      \end{tabular}
+    \end{column}
+  \end{columns}
+  \centering
+  \figurecaption{Beim Rückschritt verschwindet derselbe Knoten aus Pfad und Menge.}
+\end{frame}
+
+\section[Färbung]{Graphfärbung}
+\subsection{Greedy und Zweifärbung}
+
+\begin{frame}{Wer sitzt an welchem Tisch bei Pippi?}
+  \centering
+  \begin{tikzpicture}
+    \node[selected vertex] (a) at (0,0) {A};
+    \node[warm vertex] (b) at (2,0) {B};
+    \node[selected vertex] (c) at (4,0) {C};
+    \draw[edge] (a) -- (b) -- (c);
+  \end{tikzpicture}
+
+  \bigskip
+  \begin{tabular}{@{}lccc@{}}
+    \toprule
+    Gast & Pippi (A) & Tommy (B) & Annika (C) \\
+    \midrule
+    Tisch & 0 & 1 & 0 \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Eine Kante bedeutet \enquote{Diese beiden Gäste sitzen an verschiedenen Tischen}.}
+\end{frame}
+
+\begin{frame}{Greedy-Färbung im Pseudocode}
+  \begin{pseudocode}
+    \(f \gets\) leeres Farbwörterbuch \\
+    \textbf{für jeden} Knoten \(u\) in der gegebenen Reihenfolge \\
+    \> \(S \gets\) Farben aller bereits gefärbten Nachbarn von \(u\) \\
+    \> \(c \gets 0\) \\
+    \> \textbf{solange} \(c\) in \(S\) liegt: \(c \gets c+1\) \\
+    \> \(f[u] \gets c\) \\
+    \textbf{gib} \(f\) zurück
+  \end{pseudocode}
+  \figurecaption{Die Reihenfolge enthält jeden Knoten genau einmal.}
+\end{frame}
+
+\begin{frame}{Greedy weist Pippis Gästen Tische zu}
+  \centering
+  \begin{tikzpicture}
+    \node[vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (1.6,0) {B};
+    \node[vertex] (c) at (3.2,0) {C};
+    \node[vertex] (d) at (4.8,0) {D};
+    \draw[edge] (a) -- (b) -- (c) -- (d);
+    \currentvertex<1>{a}
+    \currentvertex<2>{d}
+    \currentvertex<3>{b}
+    \currentvertex<4>{c}
+  \end{tikzpicture}
+
+  \medskip
+  \small
+  \begin{tabular}{@{}lcc@{}}
+    \toprule
+    Gast & Gesperrte Farben & Gewählter Tisch \\
+    \midrule
+    \stepvalue{1}{Pippi (A)} & \stepvalue{1}{\(\varnothing\)} & \stepvalue{1}{0} \\
+    \stepvalue{2}{Prusseliese (D)} & \stepvalue{2}{\(\varnothing\)} & \stepvalue{2}{0} \\
+    \stepvalue{3}{Tommy (B)} & \stepvalue{3}{\(\{0\}\)} & \stepvalue{3}{1} \\
+    \stepvalue{4}{Annika (C)} & \stepvalue{4}{\(\{0,1\}\)} & \stepvalue{4}{2} \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Die Sperrmenge enthält nur Farben bereits platzierter Nachbarn.}
+\end{frame}
+
+\begin{frame}{Die Reihenfolge entscheidet mit}
+  \centering
+  \begin{tikzpicture}
+    \foreach \letter [count=\position from 0] in {A,B,C,D} {
+      \node[vertex] (\letter) at (1.5*\position,0) {\letter};
+    }
+    \draw[edge] (A) -- (B) -- (C) -- (D);
+  \end{tikzpicture}
+
+  \medskip
+  \begin{tabular}{@{}lccccr@{}}
+    \toprule
+    Reihenfolge & A & B & C & D & Tische \\
+    \midrule
+    A, B, C, D & 0 & 1 & 0 & 1 & 2 \\
+    A, D, B, C & 0 & 1 & 2 & 0 & 3 \\
+    \bottomrule
+  \end{tabular}
+  \figurecaption{Die Tischregeln bleiben gleich. Die Reihenfolge verändert den Platzbedarf.}
+\end{frame}
+
+\begin{frame}{Zweifärbbarkeit im Pseudocode}
+  \begin{pseudocode}
+    \(f \gets\) leeres Farbwörterbuch \\
+    \textbf{für jeden} ungefärbten Start \(s\) \\
+    \> \(f[s] \gets 0\), \(Q \gets\) Warteschlange mit \(s\) \\
+    \> \textbf{solange} \(Q\) Einträge enthält \\
+    \> \> \(u \gets\) ältesten Eintrag aus \(Q\) entnehmen \\
+    \> \> \textbf{für jeden} Nachbarn \(v\) von \(u\) \\
+    \> \> \> \textbf{wenn} \(v\) ungefärbt ist: \(f[v] \gets 1-f[u]\), \(v\) einreihen \\
+    \> \> \> \textbf{sonst wenn} \(f[v]=f[u]\): \textbf{gib} falsch zurück \\
+    \textbf{gib} wahr zurück
+  \end{pseudocode}
+\end{frame}
+
+\begin{frame}{BFS wechselt die Farbe an jeder Kante}
+  \centering
+  \begin{tikzpicture}
+    \node[selected vertex] (a) at (0,0) {A};
+    \node[vertex] (b) at (1.6,0) {B};
+    \node[vertex] (c) at (3.2,0) {C};
+    \node[vertex] (d) at (4.8,0) {D};
+    \draw[edge] (a) -- (b) -- (c) -- (d);
+    \draw<2->[overlay,draw=rust,very thick] (b.center) circle[radius=5.6mm];
+    \currentvertex<3->{c}
+    \draw<4->[overlay,draw=rust,very thick] (d.center) circle[radius=5.6mm];
+  \end{tikzpicture}
+  \par\medskip
+  \textcolor{teal}{\textbf{Tisch 0}}\enspace A\uncover<3->{, C}
+  \qquad
+  \textcolor{rust}{\textbf{Tisch 1}}\enspace \uncover<2->{B}\uncover<4->{, D}
+  \figurecaption{Pippi (A) startet mit Farbe 0. Ungefärbte Nachbarn erhalten die Gegenfarbe.}
+\end{frame}
+
+\begin{frame}{Wann reichen zwei Tische nicht aus?}
+  \centering
+  \begin{tikzpicture}
+    \node[selected vertex] (a) at (0,1.6) {A};
+    \node[vertex] (b) at (-1.45,0) {B};
+    \node[vertex] (c) at (1.45,0) {C};
+    \draw[edge] (a) -- (b) (a) -- (c);
+    \draw[edge] (b) -- (c);
+    \draw<2->[overlay,draw=rust,very thick] (b.center) circle[radius=5.6mm];
+    \draw<2->[overlay,draw=rust,very thick] (c.center) circle[radius=5.6mm];
+    \draw<3->[overlay,skip edge] (b) -- (c);
+  \end{tikzpicture}
+  \par\medskip
+  \textcolor{teal}{\textbf{Tisch 0}}\enspace Kling (A)\par
+  \uncover<2->{\textcolor{rust}{\textbf{Tisch 1}}\enspace Donner-Karlsson (B) und Blom (C)}
+  \figurecaption{\uncover<3->{B prüft die Kante zu C. Beide haben Farbe 1: keine Zweifärbung.}}
+\end{frame}
+
+\end{document}

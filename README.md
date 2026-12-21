@@ -43,6 +43,8 @@ Die [Bibliotheksdokumentation](docs/README.md) beschreibt `Graph`, die Hilfsfunk
 
 ## Hinweise für Lehrende
 
+- Die [Beamer-Folien zu Datenstrukturen und Algorithmen](teaching/graphalgorithmen.tex) behandeln alle sechs Einheiten. `tectonic -X compile --outdir dist teaching/graphalgorithmen.tex` erstellt die PDF-Datei in `dist/` (den Ordner bei Bedarf vorher anlegen).
+- Das [Begleitskript](teaching/graphalgorithmen-skript/main.tex) erläutert die Folienbeispiele und enthält Hinweise zur Umsetzung sowie Fragen für den Unterricht.
 - `python teaching/build_slides.py` erstellt interaktive Lehrfolien für alle sechs Einheiten. Öffne anschließend `dist/folien/index.html` im Browser. Die Folien enthalten Graphanimationen und ausklappbare Sprechnotizen.
 - `python tools/make_student_version.py` erzeugt `dist/graphentheorie-kurs-studierende.zip` ohne `demo_solution.py` und `demo_animation.py`.
 - `python -m pytest --impl=demo` prüft die Musterlösungen, `python -m pytest tests` die Bibliothek und die Projektstruktur.
